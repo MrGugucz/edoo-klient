@@ -1,0 +1,594 @@
+<!-- final-url: https://skola.edookit.net/user/login -->
+<!DOCTYPE html>
+<html lang="cs">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, user-scalable=no">
+        <title>Přihlašovací stránka &ndash; Školní portál |  https://www.edookit.com</title>
+        <meta name="msapplication-config" content="none">
+        <meta name="robots" content="noindex">
+        <meta name="edoo-time" content="1797541839808">
+        <meta name="keywords" content="rodiče, studenti, portál, vzdělávání, komunikace, informační systém">
+        <meta name="description" content="Rodičovský portál pro vzájemnou komunikaci školy s rodiči a studenty.">
+        <link href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:200,200i,300,300i,400,400i,600,600i,700,700i,900,900i&display=swap&subset=cyrillic,cyrillic-ext,greek,greek-ext,latin-ext,vietnamese" rel="stylesheet">
+
+        <link href="/css/styles.css?v=1795051249" rel="stylesheet">
+        <link rel="shortcut icon" href="/favicon.ico">
+
+        <link rel="manifest" href="/progressive-app/manifest?version=1797462002">
+
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-status-bar-style" content="black">
+        <meta name="apple-mobile-web-app-title" content="SOŠ Nové Město na Moravě">
+        <link rel="apple-touch-icon" href="/images/icons/icon-192.png">
+        <meta name="msapplication-TileImage" content="/images/icons/icon-192.png">
+        <meta name="msapplication-TileColor" content="#FFFFF">
+
+<script>
+    window.edookitIosDownloadI18n = {
+        tapAgain: "Soubor je připraven – klepnutím znovu jej uložíte.",
+        downloadFailed: "Soubor se nepodařilo stáhnout. Zkuste to prosím znovu.",
+        saveFailed: "Soubor se nepodařilo uložit.",
+        tooLarge: "Tento soubor je příliš velký na to, aby jej bylo možné uložit z aplikace. Otevřete prosím stránku v Safari.",
+        shareUnsupported: "Tento soubor nelze z aplikace uložit. Otevřete prosím stránku v Safari."
+    };
+</script>
+<script type="text/javascript" src="/js/edookit-ios-download.js?v=3"></script>
+
+        <script type="text/javascript" src="/js/error-handler.js"></script>
+<script>
+    (function(i,s,o,g,r,a,m){ i['GoogleAnalyticsObject']=r;i[r]=i[r]||function(){
+        (i[r].q=i[r].q||[]).push(arguments)},i[r].l=1*new Date();a=s.createElement(o),
+            m=s.getElementsByTagName(o)[0];a.async=1;a.src=g;m.parentNode.insertBefore(a,m)
+    })(window,document,'script','//www.google-analytics.com/analytics.js','ga');
+
+    ga('create', "master", "edookit.net");
+    ga('send', 'pageview');
+
+</script>
+
+<script type="text/javascript" src="/js/plus4u/plus4u.js" onerror="throw this"></script>
+
+<script type="text/javascript">
+    function logError(e) {
+        console.error("Došlo k následující chybě:", e);
+        if (document.getElementById('app-initialization-error')) {
+            let el = document.getElementById('app-initialization-error');
+            let err = el.getAttribute('data-text').trim() + ' '
+            if (e instanceof Error) {
+                err += e.message;
+            }
+            else {
+                err += e
+            }
+            alert(err);
+        } else {
+            if (e instanceof Error) {
+                alert("Omlouváme se, došlo k následující chybě:" + e.message);
+            }
+            else {
+                alert("Omlouváme se, došlo k následující chybě:" + e);
+            }
+        }
+    }
+
+    function checkIdmSourcesAvailability(scripts) {
+        Object.entries(scripts).forEach(async (entry) => {
+            let name = entry[0];
+            let script = entry[1];
+
+            if (!script) {
+                return;
+            }
+            let response = null;
+            try {
+                response = await fetch(script);
+            } catch (error) {
+                logError(error);
+                Window.error_cause = {};
+                Window.error_cause.source = 'checkIdmSourcesAvailability';
+                Window.error_cause.scriptName = name;
+                Window.error_cause.scriptUri = script;
+                Window.error_cause.message = error.getMessage;
+                Window.error_cause.cause = error;
+
+                throw new Error(error.getMessage());
+            }
+
+            let ok = response && response.ok;
+            if (!ok) {
+                let msg = "Nepodařilo se stáhnout skript" + ' ' + name + '. ' + "Toto může být způsobeno nastavením Vaší sítě, která zablokovala danou adresu. Prosíme, zkontrolujte nastavení Vaší sítě nebo kontaktujte Vaše školní IT oddělení. URI skriptu:" + ' ' + script + ".";
+                alert(msg);
+
+                Window.error_cause = {};
+                Window.error_cause.source = 'checkIdmSourcesAvailability';
+                Window.error_cause.scriptName = name;
+                Window.error_cause.scriptUri = script;
+                Window.error_cause.response = {};
+                Window.error_cause.response.redirected = response.redirected;
+                Window.error_cause.response.status = response.status;
+                Window.error_cause.response.statusText = response.statusText;
+                Window.error_cause.response.type = response.type;
+                Window.error_cause.response.url = response.url;
+
+                throw new Error(msg);
+            }
+        })
+    }
+
+</script>
+
+<script type="text/javascript">
+    checkIdmSourcesAvailability({
+    'uu_appg01_core.min.js': 'https://cdn.plus4u.net/uu-appg01-core/5.3.0/uu_appg01_core.min.js',
+'uu_appg01_oidc.min.js': 'https://cdn.plus4u.net/uu-appg01-oidc/3.8.1/uu_appg01_oidc.min.js',
+'plus4u.js': '/js/plus4u/plus4u.js',
+            'last': null
+    });
+</script>
+<script type="text/javascript">
+    window.UU5 = {
+        Environment: {
+            "uuapp.oidc.log_level": "INFO",
+            uu_app_oidc_primary_provider: "oidcg02",
+            uu_app_oidc_providers_oidcg02_uri: "https://uuidentity.plus4u.net/uu-oidc-maing02/bb977a99f4cc4c37a2afce3fd599d0a7/oidc",
+            uu_app_oidc_restore_session_on_load: "optional",
+            /* ACF: */
+            uu_app_oidc_backend_available: true,
+            uu_app_oidc_providers_oidcg02_authentication_type: "code",
+            uu_app_oidc_providers_oidcg02_session_crossdomain_strategy: "forward",
+            uu_app_oidc_backend_grant_call_token_available: true,            
+            /* /ACF */
+            uu_app_oidc_redirect_uri: 'https://skola.edookit.net/user/oidc-login-callback',
+            uu_app_oidc_post_logout_redirect_uri: 'https://skola.edookit.net/user/oidc-logout-callback',
+            uu_app_oidc_providers_oidcg01_enabled: false,
+            uu_app_oidc_providers_oidcg02_enabled: true,
+            uu_app_oidc_providers_oidcg02_client_id: "c450f6a4931343349b64b64871dbffcf"
+        }
+    };
+</script>
+
+                 <!-- legacy libs -->
+         <script src="/js/jquery-1.8.3.min.js?v=1711334122" onerror="throw this"></script>
+         <script src="/js/External/jquery.autosize.js?v=1711334122" onerror="throw this"></script>
+         <script src="/js/External/jquery-ui-1.11.4.min.js?v=1711334122" onerror="throw this"></script>
+         <script src="/js/External/jquery-te-1.4.0.min.js?v=1711334122" onerror="throw this"></script>
+         <script src="/js/External/jquery.magnific-popup.js?v=1711334122" onerror="throw this"></script>
+         <script src="/js/edoo-quill/edoo-quill.js?v=1779150774" onerror="throw this"></script>
+         <script src="/js/select2/select2.full.min.js?v=1711334122" onerror="throw this"></script>
+         <script src="/js/select2/i18n/cs.js?v=1711334122" onerror="throw this"></script>
+         <script src="/js/select2/i18n/en.js?v=1711334122" onerror="throw this"></script>
+         <script src="/js/select2/i18n/de.js?v=1711334122" onerror="throw this"></script>
+         <script src="/js/select2/i18n/uk.js?v=1711334122" onerror="throw this"></script>
+         <script src="/js/select2/i18n/sk.js?v=1711334122" onerror="throw this"></script>
+         <script src="/js/select2/i18n/vi.js?v=1711334122" onerror="throw this"></script>
+         <script src="/js/select2/i18n/pl.js?v=1711334122" onerror="throw this"></script>
+         <script src="/js/External/editor.js?v=1795483224" onerror="throw this"></script>
+         <script src="/js/External/nette.ajax.min.js?v=1711334122" onerror="throw this"></script>
+         <script src="/js/External/fastclick.js?v=1711334122" onerror="throw this"></script>
+         <script src="/js/bootstrap.js?v=1711334122" onerror="throw this"></script>
+         <script src="/js/before-load.js?v=1792455641" onerror="throw this"></script>
+         <script src="/js/Main.js?v=1711334122" onerror="throw this"></script>
+         <script src="/js/External/Edoo.js?v=1786494337" onerror="throw this"></script>
+         <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js" onerror="throw this"></script>
+         <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-messaging.js" onerror="throw this"></script>
+         <script src="/js/plus4u/plus4u.js?v=1711334122" onerror="throw this"></script>
+         <script src="/js/plus4u/pairing.js?v=1726104791" onerror="throw this"></script>
+
+        <script src="https://cdng02.plus4u.net/b686718ad49d3ec4d88936576cd830c2/uu-uu5loaderg01/1.x/uu5loaderg01.min.js" crossorigin="anonymous" onerror="throw this"></script>
+        <script src="/js/uu-uu5g05/1.0.0/assets/libs-config.js" onerror="throw this"></script>
+        <script type="text/javascript">
+        
+            Uu5Loader.config({
+                imports: { /* required libs */
+                
+                  "uu_appg01_core" : "https://cdn.plus4u.net/uu-appg01-core/5.0.0/uu_appg01_core.min.js",
+                  "uu_appg01" : "https://cdn.plus4u.net/uu-appg01/5.0.0/uu_appg01.min.js",
+                  "uu_appg01_oidc" : "https://cdn.plus4u.net/uu-appg01-oidc/3.8.1/uu_appg01_oidc.min.js",
+                  "netteForms" : "/js/External/netteForms.min.js?v=1711334122",
+                  "after_load" : "/js/after-load.js?v=1711334122",
+                  "pdf_compatibility" : "/js/compatibility.js?v=1711334122",
+                  "pdf" : "/js/pdf.js?v=1711334122",
+                  "Edoo_last" : "/js/External/Edoo.Last.js?v=1711334122",
+            }});
+            Promise.all([
+                
+                  Uu5Loader.import("uu_appg01_core"),
+                  Uu5Loader.import("uu_appg01"),
+
+            ]);
+            const libraryImportPromise = Uu5Loader.import("uu_appg01_oidc");
+            
+        </script>
+
+
+        <script>
+            var isUserAuthorizedForNotifications = false;
+            var uuIdentity = null;
+            var allowPwa = true; //new
+        </script>
+        <script type="text/javascript">
+            function reportIllustrationSize() {
+                var els = document.getElementsByClassName('responsive-illustration');
+
+                for(var i = 0; i < els.length; i++) {
+                    var el = els[i];
+                    if (el !== null) {
+                        if (el.getAttribute('data-width0') > window.innerWidth - 32 && el.getAttribute('width') <= el.getAttribute('data-width0')) {
+                            el.setAttribute('width', window.innerWidth - 32);
+                        } else {
+                            el.setAttribute('width', el.getAttribute('data-width0'));
+                        }
+                    }
+                }
+            }
+                window.addEventListener("resize", reportIllustrationSize);
+                window.addEventListener("load", reportIllustrationSize);
+
+                function toggleElement(el) {
+                    if (el) {
+                        if (window.getComputedStyle(el).getPropertyValue('display') === 'none') {
+                            el.style.display = 'block';
+                        } else {
+                            el.style.display = 'none';
+                        }
+                    }
+                }
+        </script>
+
+<script>
+    if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) {
+        window.addEventListener('load', function() {
+            window.history.pushState({ noBackExitsApp: true }, '');
+        });
+
+        window.addEventListener('popstate', function(event) {
+            if (event.state && event.state.noBackExitsApp) {
+                window.history.pushState({ noBackExitsApp: true }, '');
+            }
+        });
+    }
+</script>
+
+        <script type="text/javascript">
+            function isIE() {
+                var myNav = navigator.userAgent.toLowerCase();
+                return (myNav.indexOf('msie') != -1) ? parseInt(myNav.split('msie')[1]) : false;
+            }
+
+            if (!((isIE() && isIE() >= 9))) {
+                document.write('<script src="/js/compatibility.js"></scr' + 'ipt><script src="/js/pdf.js"></scr' + 'ipt>');
+            }
+
+            function checkboxClick(name) {
+                if (document.getElementsByName(name)[0].getAttribute('value') === '1') {
+                    document.getElementsByName(name)[0].value = 0;
+                    appendClass(document.getElementById(name + '-checkbox'), 'unchecked');
+                    removeClass(document.getElementById(name + '-checkbox'), 'checked');
+                } else {
+
+                    appendClass(document.getElementById(name + '-checkbox'), 'checked');
+                    removeClass(document.getElementById(name + '-checkbox'), 'unchecked');
+                    document.getElementsByName(name)[0].value = 1;
+                }
+            }
+
+            function appendClass(el, className) {
+                if (el) {
+                    el.className = el.className + ' ' + className;
+                }
+            }
+
+            function removeClass(el, className) {
+                var newClassName = "";
+                var i;
+                var classes = el.className.split(" ");
+                for(i = 0; i < classes.length; i++) {
+                    if(classes[i].trim() !== className) {
+                        newClassName += classes[i].trim() + " ";
+                    }
+                }
+                el.className = newClassName;
+            }
+
+            function toggleDisplay(id, display) {
+                var el = document.getElementById(id);
+
+                if (el) {
+                    if (window.getComputedStyle(el).getPropertyValue('display') === 'none') {
+                        el.style.display = display;
+                    } else {
+                        el.style.display = 'none';
+                    }
+                }
+            }
+
+            function toggle(id) {
+                toggleDisplay(id, 'block');
+            }
+
+            function matchWithoutFirstElement(params, data) {
+                // Blank search box -> return all
+                if ($.trim(params.term) === '') {
+                    return data;
+                }
+
+                // Skip if there is no 'text' property
+                if (typeof data.text === 'undefined') {
+                    return null;
+                }
+
+                // Skip if element is prompt
+                if (data.element && data.element.index === 0) {
+                    return null;
+                }
+
+                // Filter
+                if (data.text.toLowerCase().indexOf(params.term.toLowerCase()) > -1) {
+                    return $.extend({}, data, true);
+                }
+
+                return null;
+            }
+
+            $(document).ready(function () {
+                const defaultSelectBoxDefinition = {'language': "cs" };
+                const customMatcherSelectBoxDefinition = {
+                    ...defaultSelectBoxDefinition,
+                    matcher: matchWithoutFirstElement
+                };
+
+                $('select:not(.search-bar-non-empty):not(.skip-prompt):not(.search-bar-ajax)').select2(defaultSelectBoxDefinition);
+                $('select.search-bar-non-empty:not(.search-bar-ajax)').select2({
+                    ...customMatcherSelectBoxDefinition,
+                    minimumInputLength: 3,
+                    cache: true,
+                });
+                $('select.skip-prompt').select2(customMatcherSelectBoxDefinition);
+
+                if (Edoo.select2 && typeof Edoo.select2.initSearchBarAjax === 'function') {
+                    Edoo.select2.initSearchBarAjax(customMatcherSelectBoxDefinition);
+                }
+            });
+        </script>
+
+    </head>
+    <body id="top" class="new">
+    <div id="loading" class="loading-notification">
+        Načítání
+    </div>
+    <div id="loading-notification-overlay" class="loading-notification-overlay"></div>
+
+    <script type="text/javascript">
+        Edoo.notification.init();
+    </script>
+        <div class="header-container">
+        </div>
+
+        <div class="holder-container">
+
+<div class="login-page-container outside-page-container">
+    <div class="logo-container">
+        <img src="/images/logo/edookit-logo-official.png" class="system-logo" alt="Logo" />
+    </div>
+    <div class="huge-text-container">
+        <span class="huge-text">Pro rodiče a žáky<span>
+    </div>
+<!--[if lte IE 8]>
+    <div class="flashes">
+        <div class="flash error">
+            Používáte zastaralý internetový prohlížeč. Stránka nebude správně zobrazena a některé funkce portálu budou vypnuty. Doporučujeme aktualizovat Váš prohlížeč na nejnovější verzi nebo použít jiný, například  <a href="https://www.google.com/chrome/" target="_blank">Chrome</a>.</div>
+    </div>
+<![endif]-->
+    <div style="max-width: 437px; margin:auto;">
+<div class="flashes" >
+</div>
+    </div>
+
+
+    <div class="login-form-container">
+
+
+            <div class="flashes">
+                <div class="flash success">
+                Abyste mohli začít používat Edookit, klikněte prosím na tlačítko níže a přihlaste se pomocí Vašeho Google, Microsoft, Apple nebo Plus4U účtu
+                    <br><br>
+
+                    Pokud jste v Edookitu poprvé, nechte si nejdříve od školy poslat pozvánku do Edookitu. V případě problémů volejte podporu 24 h denně na čísle (+420) 221 400 421.
+                </div>
+            </div>
+
+            <div class="idm-button-container">
+                    <script type="text/javascript">
+            window.UU5.Login_options = {
+    "usePopup": false,
+    "language": "cs",
+    "authenticationContext": {
+        "applicationId": "Edookit_Portal",
+        "loginBinding": "a0EWVmZZkYjg3sfLDiRJJw",
+        "action": "login"
+    },
+    "prompt": null
+};
+    window.UU5.Login_scope = [
+    "edookit.net",
+    "Edookit_Portal"
+];
+        async function idmLoginClick() {
+            console.warn("Plus4U Login clicked");
+            await openPlus4UGw(window.UU5.Login_options, window.UU5.Login_scope);
+        }
+    </script>            <style>
+                .plus4ULoginButton {
+                    display: initial;   
+                    height: 23px;
+                    width: 224px;
+                    margin: 24px auto 8px auto;
+                    text-decoration: none;
+                    border: none !important;
+                    background-color: #E4EDF7;
+                    color: #377FEA;
+                    font-weight: 600;
+                    padding: 12px;
+                    font-size: 18px;
+                    text-align: center;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                    cursor: pointer;
+                    white-space: nowrap;
+                    border-radius: 4px;
+                    -webkit-border-radius: 4px;
+                    -moz-border-radius: 4px;
+                    font-family: 'Source Sans Pro', sans-serif;
+                }
+                
+                .plus4ULoginButton:hover {
+                    background-color: #D8E1EB;
+                }
+                
+                .plus4ULoginButton:active {
+                    background-color: #CCD4DE;
+                }
+                
+                .plus4ULoginButton div {
+                    display: inline-block;
+                    vertical-align: top;
+                }
+            </style>
+            
+            <div onclick="idmLoginClick()" class="plus4ULoginButton" data-name="Login">
+                <div>Přihlásit přes</div>
+                <div style="margin-top: -3px; margin-left: -5px; margin-right: -5px;"><svg width="100" height="30" viewBox="0 0 4167 1200" version="1.1" xmlns="http://www.w3.org/2000/svg"
+     xml:space="preserve" xmlns:serif="http://www.serif.com/"
+     style="fill-rule:evenodd;clip-rule:evenodd;stroke-linejoin:round;stroke-miterlimit:2;">
+    <g id="Vrstva-1" serif:id="Vrstva 1" transform="matrix(4.16667,0,0,4.16667,0,0)">
+        <g transform="matrix(1,0,0,1,111.493,132.663)">
+            <path d="M0,22.454L35.634,22.454C46.568,22.454 54.866,20.616 60.529,16.938C66.191,13.262 69.022,6.167 69.022,-4.345C69.022,-14.855 66.191,-21.95 60.529,-25.627C54.866,-29.303 46.568,-31.143 35.634,-31.143L0,-31.143L0,22.454ZM-36.805,72.048L-36.805,-49.497C-36.805,-52.035 -35.926,-54.215 -34.169,-56.037C-32.412,-57.859 -30.264,-58.771 -27.725,-58.771L46.763,-58.771C86.139,-58.771 105.827,-40.628 105.827,-4.345C105.827,31.94 86.139,50.082 46.763,50.082L0,50.082L0,72.048C0,74.586 -0.895,76.751 -2.684,78.541C-4.475,80.331 -6.638,81.225 -9.177,81.225L-27.53,81.225C-30.068,81.225 -32.25,80.331 -34.071,78.541C-35.894,76.751 -36.805,74.586 -36.805,72.048"
+                  style="fill:rgb(0,66,128);fill-rule:nonzero;"/>
+        </g>
+	    <g transform="matrix(1,0,0,1,230.687,82.8731)">
+            <path d="M0,122.033L0,0.488C0,-2.18 0.911,-4.426 2.734,-6.248C4.555,-8.069 6.737,-8.982 9.275,-8.982L27.628,-8.982C30.167,-8.982 32.33,-8.069 34.12,-6.248C35.91,-4.426 36.805,-2.18 36.805,0.488L36.805,103.387L121.838,103.387C124.376,103.387 126.539,104.299 128.33,106.12C130.119,107.943 131.015,110.122 131.015,112.661L131.015,121.838C131.015,124.376 130.119,126.541 128.33,128.33C126.539,130.121 124.376,131.015 121.838,131.015L9.275,131.015C6.737,131.015 4.555,130.152 2.734,128.427C0.911,126.704 0,124.571 0,122.033"
+                  style="fill:rgb(0,66,128);fill-rule:nonzero;"/>
+        </g>
+	    <g transform="matrix(1,0,0,1,367.546,129.751)">
+            <path d="M0,28.337L0,-46.58C0,-49.103 0.889,-51.27 2.669,-53.081C4.447,-54.892 6.663,-55.799 9.316,-55.799L27.464,-55.799C29.922,-55.799 32.056,-54.892 33.868,-53.081C35.679,-51.27 36.585,-49.103 36.585,-46.58L36.585,28.531C36.585,38.041 38.671,45.125 42.845,49.783C47.018,54.441 53.47,56.77 62.204,56.77L77.731,56.77C86.465,56.77 92.918,54.441 97.092,49.783C101.264,45.125 103.35,38.041 103.35,28.531L103.35,-46.58C103.35,-49.103 104.239,-51.27 106.02,-53.081C107.798,-54.892 109.949,-55.799 112.472,-55.799L130.523,-55.799C133.175,-55.799 135.406,-54.892 137.218,-53.081C139.029,-51.27 139.936,-49.103 139.936,-46.58L139.936,28.337C139.936,46.064 134.727,59.795 124.312,69.531C113.895,79.269 98.693,84.136 78.702,84.136L61.234,84.136C41.178,84.136 25.959,79.269 15.576,69.531C5.192,59.795 0,46.064 0,28.337"
+                  style="fill:rgb(0,66,128);fill-rule:nonzero;"/>
+        </g>
+	    <g transform="matrix(1,0,0,1,662.494,126.121)">
+            <path d="M0,35.536L49.789,35.536L49.789,-20.99L0,35.536ZM-39.246,53.987L-39.246,42.37C-39.246,36.643 -37.229,31.567 -33.193,27.14L31.338,-46.177C34.916,-50.147 39.993,-52.165 46.568,-52.23L77.125,-52.23C79.792,-52.23 82.037,-51.318 83.86,-49.496C85.682,-47.674 86.594,-45.494 86.594,-42.955L86.594,35.536L97.334,35.536C100.001,35.536 102.247,36.448 104.07,38.27C105.89,40.092 106.803,42.273 106.803,44.811L106.803,53.987C106.803,56.525 105.859,58.69 103.972,60.48C102.083,62.271 99.872,63.164 97.334,63.164L86.594,63.164L86.594,78.589C86.594,81.127 85.65,83.292 83.763,85.082C81.875,86.872 79.663,87.766 77.125,87.766L58.966,87.766C56.428,87.766 54.263,86.904 52.475,85.179C50.683,83.455 49.789,81.323 49.789,78.785L49.789,63.164L-29.776,63.164C-32.314,63.164 -34.527,62.271 -36.415,60.48C-38.304,58.69 -39.246,56.525 -39.246,53.987"
+                  style="fill:rgb(118,184,42);fill-rule:nonzero;"/>
+        </g>
+	    <g transform="matrix(1,0,0,1,632.718,198.701)">
+            <path d="M0,2.911C-5.708,2.911 -10.938,0.813 -15.119,-3.153C-17.87,-5.761 -19.8,-8.845 -20.856,-12.258C-25.795,-12.2 -52.139,-12.248 -62.659,-12.268L-62.659,-12.276L-102.748,-12.276C-105.271,-12.276 -107.421,-11.387 -109.202,-9.608C-110.98,-7.829 -111.87,-5.677 -111.87,-3.154L-111.87,5.968C-111.87,8.491 -110.98,10.658 -109.202,12.47C-107.421,14.28 -105.271,15.187 -102.748,15.187L-31.811,15.187C-9.297,15.187 6.601,12.454 15.885,5.434C16.944,4.634 17.934,3.789 18.872,2.911L0,2.911Z"
+                  style="fill:rgb(0,66,128);fill-rule:nonzero;"/>
+        </g>
+	    <g transform="matrix(1,0,0,1,541.712,93.2546)">
+            <path d="M0,51.927C6.211,54.903 13.019,57.492 20.428,59.69C27.835,61.891 35.29,63.718 42.796,65.173C50.3,66.629 57.158,68.101 63.369,69.589C65.585,70.104 67.603,70.653 69.466,71.229C70.293,64.053 73.322,57.395 78.4,51.791L85.421,43.814C84.83,43.641 84.252,43.452 83.65,43.29C73.299,40.509 62.996,38.132 52.742,36.158C42.488,34.185 33.754,31.904 26.541,29.316C19.326,26.73 15.721,23.397 15.721,19.32C15.721,11.882 21.413,8.161 32.8,8.161L96.585,8.161C99.107,8.161 101.258,7.272 103.038,5.492C104.816,3.713 105.706,1.562 105.706,-0.961L105.706,-10.083C105.706,-12.606 104.816,-14.773 103.038,-16.585C101.258,-18.395 99.107,-19.302 96.585,-19.302L40.758,-19.302C18.179,-19.302 2.264,-15.792 -6.987,-8.773C-16.239,-1.752 -20.864,8.258 -20.864,21.262C-20.864,28.314 -18.94,34.445 -15.09,39.651C-11.242,44.859 -6.211,48.952 0,51.927"
+                  style="fill:rgb(0,66,128);fill-rule:nonzero;"/>
+        </g>
+	    <g transform="matrix(1,0,0,1,785.415,129.715)">
+            <path d="M0,28.349L0,-46.6C0,-49.125 0.888,-51.293 2.67,-53.105C4.449,-54.916 6.665,-55.824 9.32,-55.824L27.475,-55.824C29.934,-55.824 32.07,-54.916 33.883,-53.105C35.693,-51.293 36.6,-49.125 36.6,-46.6L36.6,28.543C36.6,38.057 38.688,45.145 42.862,49.805C47.038,54.465 53.493,56.794 62.232,56.794L77.765,56.794C86.502,56.794 92.959,54.465 97.133,49.805C101.308,45.145 103.395,38.057 103.395,28.543L103.395,-46.6C103.395,-49.125 104.283,-51.293 106.065,-53.105C107.844,-54.916 109.997,-55.824 112.521,-55.824L130.578,-55.824C133.232,-55.824 135.465,-54.916 137.278,-53.105C139.089,-51.293 139.996,-49.125 139.996,-46.6L139.996,28.349C139.996,46.084 134.785,59.821 124.365,69.561C113.944,79.304 98.735,84.173 78.735,84.173L61.26,84.173C41.195,84.173 25.969,79.304 15.582,69.561C5.194,59.821 0,46.084 0,28.349"
+                  style="fill:rgb(118,184,42);fill-rule:nonzero;"/>
+        </g>
+    </g>
+</svg>
+</div>
+            </div>
+
+            </div>
+            <div class="link-container">
+                <a class="back" target="_blank" href="https://edookit.com/cs/FAQ-pro-migraci">
+                    Potíže s přihlášením
+                </a>
+            </div>
+            <div class="link-container">
+                <a class="back" href="/user/identity-faq">
+                    Více o Plus4U
+                </a>
+            </div>
+
+    </div>
+
+<div class="smartphone-app-container">
+    <div class="smartphone-app-text-container" id="smartphone-app-text-container">
+        <div class="smartphone-app-text">
+            <div id="installation-help">
+
+
+        Edookit si můžete snadno přidat na Vaši plochu a používat ho jako samostatnou aplikaci. Podívejte se,         <a href="https://www.edookit.com/cs/instructions-windows" target="_blank">
+jak na to</a>.
+
+            </div>
+        </div>
+    </div>
+<div class="secondary input-simulation" id="edookit-install" style="display: none;">
+        Instalovat aplikaci Edookit
+</div>
+
+<script>
+    var deferredPrompt;
+    var button = document.getElementById("edookit-install");
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+
+        if (window.innerWidth <= 470) {
+            button.style.display = 'block';
+            document.getElementById("smartphone-app-text-container").style.display = "none";
+        }
+    });
+
+    button.addEventListener('click', (e) => {
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice
+            .then((choiceResult) => {
+                deferredPrompt = null;
+            });
+    });
+</script>
+</div>
+
+    <div class="edookit-link-container">
+
+
+        <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="15" height="15"
+     viewBox="0 0 15 15">
+	<defs>
+		<path id="a" d="M0 15h14.091V0H0v15z"/>
+	</defs>
+	<g fill="none" fill-rule="evenodd">
+		<mask id="b" fill="#fff">
+			<use xlink:href="#a"/>
+		</mask>
+		<path fill="#8A8D95"
+		      d="M11.997 13.649h-.09c-.435.477-1.481 1.012-2.31 1.286l.011.044c1.454-.146 2.975-.112 3.878.021l.018-.044c-.577-.351-1.177-.845-1.507-1.307M8.664 4.855c-.694.715-1.08 1.866-1.205 2.761-.559-.71-1.473-1.508-2.433-1.776-.99-.274-2.383.431-2.51 1.425.327.268 1.42.53 2.249.262.525-.171.791-.568 1.115-.892.555.475 1.169 1.03 1.876 2.075.083-1.258.332-2.047.57-2.738.443.115.874.324 1.414.206.85-.187 1.662-.964 1.81-1.362-.612-.792-2.171-.699-2.886.039m3.574 1.886c-.185.385-.683 1.005-1.024 1.33-.517.49-1.889 1.397-3.16 1.741-1.27.344-2.91.255-3.605.093-.46-.109-1.201-.392-1.556-.63-1.11-.746-1.734-2.593-1.473-4.114.104-.61.505-1.336.93-1.764.754-.759 2.147-1.068 3.07-.883.2.04.715.217.715.217s.356-.412.509-.549c.703-.626 2.062-1.062 3.094-.787.583.155 1.296.579 1.695 1.053.992 1.181 1.388 3.09.805 4.293m1.226 2.084c.005-.056.358-1.771.356-2.435-.008-1.577.017-3.06-.987-4.295C11.512.468 9.137-.61 5.498.378 1.858 1.365.352 3.493.032 5.564c-.241 1.573.95 3.205.958 3.261a1.78 1.78 0 0 0 .732 3.085l.01.041c.053.123 1.325 2.822 5.494 2.822 4.168 0 5.44-2.7 5.494-2.822l.009-.041a1.78 1.78 0 0 0 .735-3.085M2.544 13.65h-.09c-.328.462-.93.956-1.507 1.307L.966 15c.903-.133 2.424-.167 3.877-.021l.013-.044c-.83-.274-1.875-.809-2.311-1.286"
+		      mask="url(#b)"/>
+	</g>
+</svg>
+<span>Made with <span class="heart">&hearts;</span> by             <a href="https://www.edookit.com" target="_blank" class="edookit-link"
+               title="Web Edookitu"><!--
+            -->Edookit<!--
+        --></a>
+ © 2026</span>
+    </div>
+</div>
+
+
+        </div>
+
+        
+         <script src="/js/External/netteForms.min.js?v=1711334122" onerror="throw this"></script>
+         <script src="/js/after-load.js?v=1711334122" onerror="throw this"></script>
+         <script src="/js/compatibility.js?v=1711334122" onerror="throw this"></script>
+         <script src="/js/pdf.js?v=1711334122" onerror="throw this"></script>
+         <script src="/js/External/Edoo.Last.js?v=1711334122" onerror="throw this"></script>
+
+
+        <span style="display:none" id="app-initialization-error"
+              data-text="Při inicializace aplikace došlo k neočekávané chybě. Zkuste promazat mezipaměť prohlížeče, případně restartujte prohlížeč. Pokud nedojde k odstranění problému volejte Plus4U Service Desk: (+420) 221 400 421. Omlouváme se za případné problémy. Chyba:">
+        </span>
+
+    </body>
+
+</html>
