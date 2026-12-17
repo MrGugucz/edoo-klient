@@ -39,7 +39,7 @@ Future<void> devDumpIfRequested(EdooClient c) async {
     await c.getHtml('/timetable/?do=familyTimetable-resetFilter');
     await save('timetable_week.html', '/timetable/');
     await save('timetable_week_empty.html',
-        '/timetable/?familyTimetable-value=7&do=familyTimetable-changeFilter');
+        '/timetable/?familyTimetable-value=14&do=familyTimetable-changeFilter');
     await c.getHtml('/timetable/?do=familyTimetable-resetFilter');
     await save('evaluation_subjects.html', '/evaluation/');
     await save('evaluation_listing.html', '/evaluation/listing');
