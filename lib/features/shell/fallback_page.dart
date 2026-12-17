@@ -60,13 +60,19 @@ window.__edooObs.observe(document.body,{childList:true,subtree:true});}
 })();
 ''';
 
+/// Na začátku dokumentu (AT_DOCUMENT_START) ještě nemusí existovat ani
+/// `<html>` – styl se pak vloží, jakmile ho parser vytvoří. Jinak by se
+/// stránka do onLoadStop vykreslila původně bíle (oslňující probliknutí).
 String _styleScript(String css, {required bool dark}) => '''
-(function(){window.__edooDark=$dark;var s=document.getElementById('edoo-klient-style');
+(function(){window.__edooDark=$dark;
+function put(){var s=document.getElementById('edoo-klient-style');
 if(!s){s=document.createElement('style');s.id='edoo-klient-style';
 (document.head||document.documentElement).appendChild(s);}
-s.textContent=${_jsString(css)};
+s.textContent=${_jsString(css)};}
+if(document.documentElement)put();else{var o=new MutationObserver(function(){if(document.documentElement){o.disconnect();put();}});
+o.observe(document,{childList:true,subtree:true});}
 window.__edooKeep=function(){$_keepColorsJs};
-if(document.body)window.__edooKeep();})();''';
+if(document.body)window.__edooKeep();else document.addEventListener('DOMContentLoaded',function(){window.__edooKeep();});})();''';
 
 String _jsString(String s) =>
     "'${s.replaceAll('\\', '\\\\').replaceAll("'", "\\'").replaceAll('\n', ' ')}'";
