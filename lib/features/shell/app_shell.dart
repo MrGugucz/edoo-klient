@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'fallback_page.dart';
 import 'more_screen.dart';
 import 'native_routes.dart';
+import 'tab_reselect.dart';
 
 class _Tab {
   const _Tab(this.label, this.icon, this.selectedIcon, this.path);
@@ -34,6 +35,15 @@ class _AppShellState extends State<AppShell> {
   int _index = 0;
   final _visited = <int>{0};
   final _navKeys = List.generate(_tabs.length, (_) => GlobalKey<NavigatorState>());
+  final _reselect = List.generate(_tabs.length, (_) => ValueNotifier(0));
+
+  @override
+  void dispose() {
+    for (final n in _reselect) {
+      n.dispose();
+    }
+    super.dispose();
+  }
 
   Widget _page(int i) {
     final t = _tabs[i];
@@ -45,15 +55,25 @@ class _AppShellState extends State<AppShell> {
   Widget _tab(int i) {
     if (!_visited.contains(i)) return const SizedBox.shrink();
     // Každá záložka má vlastní navigaci (Více → podstránka nechá lištu vidět).
-    return Navigator(
-      key: _navKeys[i],
-      onGenerateRoute: (_) => MaterialPageRoute(builder: (_) => _page(i)),
+    return TabReselect(
+      notifier: _reselect[i],
+      child: Navigator(
+        key: _navKeys[i],
+        onGenerateRoute: (_) => MaterialPageRoute(builder: (_) => _page(i)),
+      ),
     );
   }
 
   void _select(int i) {
     if (i == _index) {
-      _navKeys[i].currentState?.popUntil((r) => r.isFirst);
+      // Znovu klepnuto: nejdřív zavřít podstránky, jinak vrátit obrazovku
+      // záložky na začátek (web na výchozí adresu / nahoru).
+      final nav = _navKeys[i].currentState;
+      if (nav != null && nav.canPop()) {
+        nav.popUntil((r) => r.isFirst);
+      } else {
+        _reselect[i].value++;
+      }
       return;
     }
     setState(() {
