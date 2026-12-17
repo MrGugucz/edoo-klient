@@ -86,8 +86,41 @@ Future<bool> _captureAndVerify(
   }
 }
 
+/// Po načtení stránky ve webview uloží jeho cookies zpět do vaultu
+/// (web mohl session obnovit). Jen pokud nějaké cookies jsou.
+Future<void> syncCookiesFromController(
+    InAppWebViewController c, String host, CookieVault vault) async {
+  final cookies = await _readCookies(c, host);
+  if (cookies.isNotEmpty) await vault.save(cookies);
+}
+
+/// Windows: nahraje cookies z vaultu do běžícího webview přes DevTools
+/// (HTTP klient mezitím mohl dostat novou session, webview by měl starou).
+Future<void> pushVaultToController(
+    InAppWebViewController c, String host, CookieVault vault) async {
+  final cookies = await vault.load();
+  await c.callDevToolsProtocolMethod(
+      methodName: 'Network.setCookies',
+      parameters: {
+        'cookies': [
+          for (final k in cookies)
+            {
+              'name': k.name,
+              'value': k.value,
+              'domain': k.domain,
+              'path': k.path,
+              'secure': k.secure,
+              'httpOnly': k.httpOnly,
+              if (k.expires != null)
+                'expires': k.expires!.millisecondsSinceEpoch / 1000,
+            },
+        ],
+      });
+  devLog('webview: nahráno ${cookies.length} cookies přes CDP');
+}
+
 /// Před otevřením webview nastaví cookies z vaultu (aby web znal session).
-/// Na Windows si WebView2 cookies pamatuje ve vlastním profilu sám.
+/// Na Windows to dělá [pushVaultToController] až nad vytvořeným webview.
 Future<void> pushVaultToWebView(String host, CookieVault vault) async {
   if (Platform.isWindows) return;
   final cm = CookieManager.instance();

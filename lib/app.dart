@@ -8,6 +8,7 @@ import 'core/theme.dart';
 import 'dev/dev_dump.dart';
 import 'features/login/login_screen.dart';
 import 'features/login/login_webview.dart';
+import 'features/shell/app_shell.dart';
 
 final navigatorKey = GlobalKey<NavigatorState>();
 
@@ -104,10 +105,7 @@ class _EdooAppState extends ConsumerState<EdooApp> with WidgetsBindingObserver {
         child: switch (auth) {
           AuthState.unknown => const Scaffold(key: ValueKey('splash')),
           AuthState.loggedOut => const LoginScreen(key: ValueKey('login')),
-          AuthState.loggedIn => const Scaffold(
-              key: ValueKey('shell'),
-              body: Center(child: Text('Přihlášeno')),
-            ),
+          AuthState.loggedIn => const AppShell(key: ValueKey('shell')),
         },
       ),
     );
