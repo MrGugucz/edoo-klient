@@ -1,6 +1,7 @@
 import 'dart:collection';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,6 +12,7 @@ import '../../core/webview_guard.dart';
 import '../../dev/dev_dump.dart';
 import '../login/login_webview.dart';
 import 'native_routes.dart';
+import 'tab_reselect.dart';
 
 /// Skryje levé menu, horní a spodní lištu webu – navigaci dělá aplikace.
 const _hideChromeCss = '''
@@ -112,10 +114,51 @@ class _FallbackPageState extends ConsumerState<FallbackPage> {
     }
   }
 
+  ValueListenable<int>? _reselect;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _applyStyle(); // změna motivu za běhu
+    final r = TabReselect.of(context);
+    if (r != _reselect) {
+      _reselect?.removeListener(_onReselect);
+      _reselect = r?..addListener(_onReselect);
+    }
+  }
+
+  @override
+  void dispose() {
+    _reselect?.removeListener(_onReselect);
+    super.dispose();
+  }
+
+  /// Znovu klepnutá záložka: jinde než na výchozí adrese → zpět na ni,
+  /// jinak plynule nahoru.
+  Future<void> _onReselect() async {
+    final c = _c;
+    if (c == null) return;
+    final url = await c.getUrl();
+    final start = Uri.parse(widget.path);
+    final here = url == null
+        ? null
+        : url.path + (url.hasQuery ? '?${url.query}' : '');
+    final startStr = start.path + (start.hasQuery ? '?${start.query}' : '');
+    if (here != startStr) {
+      final host = ref.read(settingsProvider).schoolHost;
+      await c.loadUrl(
+          urlRequest: URLRequest(url: WebUri('https://$host${widget.path}')));
+    } else {
+      // Odscrollováno → plynule nahoru; už nahoře → obnovit (zavře i
+      // otevřená okna stránky, např. „Informace o hodině“).
+      final y = await c.evaluateJavascript(source: 'window.scrollY');
+      if (y is num && y > 4) {
+        await c.evaluateJavascript(
+            source: "window.scrollTo({top:0,behavior:'smooth'})");
+      } else {
+        await c.reload();
+      }
+    }
   }
 
   @override
