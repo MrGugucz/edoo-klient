@@ -1,15 +1,15 @@
 import 'package:dio/dio.dart';
 
 import '../../features/login/login_detector.dart';
-import 'cookievault.dart';
+import 'cookie_vault.dart';
 
 class SessionExpiredException implements Exception {
   @override
   String toString() => 'SessionExpiredException';
 }
 
-/// HTTP klient pro strĂˇnky Ĺˇkoly. Cookies drĹľĂ­ v [CookieVault], redirecty
-/// prochĂˇzĂ­ ruÄŤnÄ›, aby se neztratily cookies z mezikrokĹŻ.
+/// HTTP klient pro stránky školy. Cookies drží v [CookieVault], redirecty
+/// prochází ručně, aby se neztratily cookies z mezikroků.
 class EdooClient {
   EdooClient({required this.host, required this.vault, Dio? dio})
       : _dio = dio ?? Dio(BaseOptions(baseUrl: 'https://$host'));
@@ -39,7 +39,7 @@ class EdooClient {
     }
     throw DioException(
         requestOptions: RequestOptions(path: pathAndQuery),
-        message: 'PĹ™Ă­liĹˇ mnoho pĹ™esmÄ›rovĂˇnĂ­');
+        message: 'Příliš mnoho přesměrování');
   }
 
   Future<String> postForm(String path, Map<String, String> fields) async {
