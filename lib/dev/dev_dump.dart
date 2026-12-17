@@ -41,6 +41,10 @@ Future<void> devDumpIfRequested(EdooClient c) async {
     await save('timetable_week_empty.html',
         '/timetable/?familyTimetable-value=14&do=familyTimetable-changeFilter');
     await c.getHtml('/timetable/?do=familyTimetable-resetFilter');
+    // Týden s akcemi („Událost …“) a jinými typy dlaždic (30. 11. 2026).
+    await save('timetable_week_events.html',
+        '/timetable/?familyTimetable-value=-14&do=familyTimetable-changeFilter');
+    await c.getHtml('/timetable/?do=familyTimetable-resetFilter');
     await save('evaluation_subjects.html', '/evaluation/');
     await save('evaluation_listing.html', '/evaluation/listing');
     devLog('DevDump: hotovo');

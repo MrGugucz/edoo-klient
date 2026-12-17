@@ -100,6 +100,14 @@ class CachedResource<T> {
     _controller.add(s);
   }
 
+  /// Čerstvá hodnota získaná jinou cestou (např. jako vedlejší produkt
+  /// jiného požadavku) – uloží ji a pošle odběratelům.
+  Future<void> put(T v) async {
+    await _ensureLoaded();
+    await cache.write(key, toJson(v));
+    _emit(ResourceState<T>(data: v, fetchedAt: DateTime.now()));
+  }
+
   Future<void> refresh(
       {bool force = false, Priority priority = Priority.user}) async {
     await _ensureLoaded();

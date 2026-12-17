@@ -19,8 +19,9 @@ int _dayNumber(DateTime d) =>
 /// Další týdny po [lastOffset] až po týden obsahující 30. 6. konce
 /// (aktuálního nebo – v létě – příštího) školního roku.
 List<int> extendToSchoolYearEnd(DateTime currentMonday, int lastOffset) {
-  final endYear =
-      currentMonday.month >= 7 ? currentMonday.year + 1 : currentMonday.year;
+  final endYear = currentMonday.month >= 7
+      ? currentMonday.year + 1
+      : currentMonday.year;
   final end = DateTime(endYear, 6, 30);
   final endMonday = _dayNumber(end) - (end.weekday - 1);
   final lastOffsetNeeded = (endMonday - _dayNumber(currentMonday)) ~/ 7;
