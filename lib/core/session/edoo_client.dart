@@ -1,22 +1,21 @@
 import 'package:dio/dio.dart';
 
 import '../../features/login/login_detector.dart';
-import 'cookie_vault.dart';
+import 'cookievault.dart';
 
 class SessionExpiredException implements Exception {
   @override
   String toString() => 'SessionExpiredException';
 }
 
-/// HTTP klient pro stránky školy. Cookies drží v [CookieVault], redirecty
-/// prochází ručně, aby se neztratily cookies z mezikroků.
+/// HTTP klient pro strĂˇnky Ĺˇkoly. Cookies drĹľĂ­ v [CookieVault], redirecty
+/// prochĂˇzĂ­ ruÄŤnÄ›, aby se neztratily cookies z mezikrokĹŻ.
 class EdooClient {
-  EdooClient({required this.host, required CookieVault vault, Dio? dio})
-      : _vault = vault,
-        _dio = dio ?? Dio(BaseOptions(baseUrl: 'https://$host'));
+  EdooClient({required this.host, required this.vault, Dio? dio})
+      : _dio = dio ?? Dio(BaseOptions(baseUrl: 'https://$host'));
 
   final String host;
-  final CookieVault _vault;
+  final CookieVault vault;
   final Dio _dio;
 
   static const _maxRedirects = 5;
@@ -40,7 +39,7 @@ class EdooClient {
     }
     throw DioException(
         requestOptions: RequestOptions(path: pathAndQuery),
-        message: 'Příliš mnoho přesměrování');
+        message: 'PĹ™Ă­liĹˇ mnoho pĹ™esmÄ›rovĂˇnĂ­');
   }
 
   Future<String> postForm(String path, Map<String, String> fields) async {
@@ -62,8 +61,8 @@ class EdooClient {
   Future<Response<dynamic>> _send(Uri uri, String method,
       {Object? data, bool form = false}) async {
     final cookies =
-        (await _vault.load()).where((c) => c.matchesHost(uri.host)).toList();
-    final ua = await _vault.userAgent();
+        (await vault.load()).where((c) => c.matchesHost(uri.host)).toList();
+    final ua = await vault.userAgent();
     final res = await _dio.request<dynamic>(
       uri.hasAuthority && uri.host == host
           ? uri.toString().substring('https://$host'.length)
@@ -88,7 +87,7 @@ class EdooClient {
 
   Future<void> _mergeSetCookies(List<String> headers) async {
     if (headers.isEmpty) return;
-    final current = await _vault.load();
+    final current = await vault.load();
     for (final h in headers) {
       final parts = h.split(';');
       final kv = parts.first.split('=');
@@ -104,6 +103,6 @@ class EdooClient {
         secure: h.toLowerCase().contains('secure'),
       ));
     }
-    await _vault.save(current);
+    await vault.save(current);
   }
 }
