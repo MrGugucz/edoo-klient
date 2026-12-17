@@ -12,17 +12,24 @@ import 'timetable_models.dart';
 //   při suplování `<span #ea8400>nový</span> <s>původní</s>`), `row3` (učebna),
 //   změna = oranžový rámeček `#ea8400` ve stylu, štítky = span s background-color,
 // - vodorovná pozice dlaždice (`data-posLeft`) je úměrná ČASU, ne pořadí hodiny,
-//   proto se hodina určuje z času v popisku `#<data-hash>longDesc<data-id>`
+//   proto se hodina určuje z času v popisku `#<data-hash>longDesc<j>`
 //   (poslední řádek „Út 15. 12. 08:25–09:10“; mají ho i zrušené hodiny),
+// - pořadové číslo dlaždice `j` (`data-j`, = číslo v `boxId<j>`, `row1_<j>`,
+//   `longDesc<j>`) se NEshoduje s `data-id`, jakmile je v týdnu akce,
+// - hodina nahrazená akcí: řádek 1 = „<b>Událost</b> <s>ČJL</s>“ (jako „Zrušeno“),
+// - akce školy: `a.lesson.event` s prázdným `data-lesson-id`, název v řádku 1,
+//   čas v popisku („Čt 3. 12. 00:00–23:59“), odkaz na detail v `href`,
 // - detail: `#lesson-info-<lessonId>` (okno „Informace o hodině“).
 
 final _ws = RegExp(r'[\s   ]+');
 String _clean(String s) => s.replaceAll(_ws, ' ').trim();
 
-final _dayLabel =
-    RegExp(r'^(Po|Út|St|Čt|Pá|So|Ne)\s*(\d{1,2})\.\s*(\d{1,2})\.');
-final _periodTitle =
-    RegExp(r'(\d+)\.\s*(\d{1,2}):(\d{2})\s*[–-]\s*(\d{1,2}):(\d{2})');
+final _dayLabel = RegExp(
+  r'^(Po|Út|St|Čt|Pá|So|Ne)\s*(\d{1,2})\.\s*(\d{1,2})\.',
+);
+final _periodTitle = RegExp(
+  r'(\d+)\.\s*(\d{1,2}):(\d{2})\s*[–-]\s*(\d{1,2}):(\d{2})',
+);
 final _timeRange = RegExp(r'(\d{1,2}):(\d{2})\s*[–-]\s*(\d{1,2}):(\d{2})');
 
 String _hm(String h, String m) => '${h.padLeft(2, '0')}:$m';
@@ -44,15 +51,32 @@ DateTime _withYear(int day, int month, DateTime anchor) {
   return best!;
 }
 
+final _boxId = RegExp(r'boxId(\d+)$');
+
+/// Pořadové číslo dlaždice, kterým jsou pojmenované její řádky a popisek.
+String? _tileKey(Element tile) =>
+    tile.attributes['data-j'] ??
+    _boxId.firstMatch(tile.id)?.group(1) ??
+    tile.attributes['data-id'];
+
 Element? _row(Element tile, int n) {
-  for (final e in tile.querySelectorAll('.lessonRow')) {
-    if ((e.id).endsWith('row${n}_${tile.attributes['data-id']}')) return e;
+  final key = _tileKey(tile);
+  for (final e in tile.querySelectorAll('[id]')) {
+    if (e.id.endsWith('row${n}_$key')) return e;
   }
   return null;
 }
 
-TimetableWeek parseTimetableWeek(String source,
-    {required DateTime expectedMonday}) {
+List<String> _divLines(Element? e) => [
+  if (e != null)
+    for (final d in e.children.where((c) => c.localName == 'div'))
+      if (_clean(d.text).isNotEmpty) _clean(d.text),
+];
+
+TimetableWeek parseTimetableWeek(
+  String source, {
+  required DateTime expectedMonday,
+}) {
   final doc = html.parse(source);
 
   final days = <DateTime>[];
@@ -75,12 +99,14 @@ TimetableWeek parseTimetableWeek(String source,
     if (m == null) continue;
     final n = int.parse(m[1]!);
     if (periods.any((p) => p.number == n)) continue;
-    periods.add(Period(
-        number: n, start: _hm(m[2]!, m[3]!), end: _hm(m[4]!, m[5]!)));
+    periods.add(
+      Period(number: n, start: _hm(m[2]!, m[3]!), end: _hm(m[4]!, m[5]!)),
+    );
   }
   periods.sort((a, b) => a.number.compareTo(b.number));
 
   final lessons = <Lesson>[];
+  final events = <TimetableEvent>[];
   for (final tile in doc.querySelectorAll('a.lesson')) {
     final marker = tile.querySelector('span[data-lesson-id]');
     final dayAttr = marker?.attributes['data-day'];
@@ -88,20 +114,58 @@ TimetableWeek parseTimetableWeek(String source,
     final id = marker.attributes['data-lesson-id']!;
     final dp = dayAttr.split('_').map(int.parse).toList();
     final day = DateTime(dp[0], dp[1], dp[2]);
+    final hover = doc.getElementById(
+      '${tile.attributes['data-hash']}longDesc${_tileKey(tile)}',
+    );
 
+    if (tile.classes.contains('event') || id.isEmpty) {
+      final title = _clean(_row(tile, 1)?.text ?? '');
+      if (title.isEmpty) continue;
+      final t = _timeRange.firstMatch(_clean(hover?.text ?? ''));
+      events.add(
+        TimetableEvent(
+          day: day,
+          title: title,
+          allDay:
+              tile.attributes['data-allDayStart'] == '1' ||
+              tile.attributes['data-alldaystart'] == '1',
+          start: t == null ? null : _hm(t[1]!, t[2]!),
+          end: t == null ? null : _hm(t[3]!, t[4]!),
+          href: tile.attributes['href'],
+        ),
+      );
+      continue;
+    }
+
+    // Řádek 1: předmět, nebo „<span #ea8400><b>Zrušeno|Událost</b></span> <s>TV</s>“.
     final row1 = _row(tile, 1);
     final row1Text = _clean(row1?.text ?? '');
-    final cancelled = row1Text.contains('Zrušeno');
+    final reasonEl =
+        row1?.querySelector('span[style*="ea8400"] b') ??
+        row1?.querySelector('span[style*="ea8400"]');
+    final struckSubject = row1?.querySelector('s');
+    final cancelled =
+        (reasonEl != null && struckSubject != null) ||
+        row1Text.contains('Zrušeno');
+    final cancelReason = !cancelled
+        ? null
+        : reasonEl != null
+        ? _clean(reasonEl.text)
+        : 'Zrušeno';
     final subject = cancelled
-        ? _clean(row1?.querySelector('s')?.text ??
-            row1Text.replaceAll('Zrušeno', ''))
+        ? _clean(struckSubject?.text ?? row1Text.replaceAll(cancelReason!, ''))
         : row1Text;
 
-    final row2 = _row(tile, 2);
-    final sub = row2?.querySelector('span[style*="ea8400"]');
-    final struck = row2?.querySelector('s');
-    final teacher = sub != null ? _clean(sub.text) : _clean(row2?.text ?? '');
-    final room = _clean(_row(tile, 3)?.text ?? '');
+    // Řádky učitele a učebny: při změně `<span #ea8400>nové</span> <s>původní</s>`.
+    (String, String?) changedRow(Element? row) {
+      final sub = row?.querySelector('span[style*="ea8400"]');
+      final struck = row?.querySelector('s');
+      if (sub == null) return (_clean(row?.text ?? ''), null);
+      return (_clean(sub.text), struck == null ? null : _clean(struck.text));
+    }
+
+    final (teacher, originalTeacher) = changedRow(_row(tile, 2));
+    final (room, originalRoom) = changedRow(_row(tile, 3));
 
     final badges = [
       for (final b in tile.querySelectorAll('span[style*="background-color"]'))
@@ -109,20 +173,10 @@ TimetableWeek parseTimetableWeek(String source,
     ];
 
     // Čas: popisek dlaždice, jinak okno detailu.
-    final hover = doc.getElementById(
-        '${tile.attributes['data-hash']}longDesc${tile.attributes['data-id']}');
-    final info = doc.getElementById('lesson-info-$id');
-    final detail = [
-      if (info != null)
-        for (final d in info.children.where((c) => c.localName == 'div'))
-          if (_clean(d.text).isNotEmpty) _clean(d.text),
-    ];
-    final hoverLines = [
-      if (hover != null)
-        for (final d in hover.children.where((c) => c.localName == 'div'))
-          if (_clean(d.text).isNotEmpty) _clean(d.text),
-    ];
-    final time = _timeRange.firstMatch(hoverLines.isEmpty ? '' : hoverLines.last) ??
+    final detail = _divLines(doc.getElementById('lesson-info-$id'));
+    final hoverLines = _divLines(hover);
+    final time =
+        _timeRange.firstMatch(hoverLines.isEmpty ? '' : hoverLines.last) ??
         _timeRange.firstMatch(detail.isEmpty ? '' : detail.first);
 
     var period = 0;
@@ -139,9 +193,12 @@ TimetableWeek parseTimetableWeek(String source,
           .length
           .clamp(1, periods.length);
     } else {
-      final left = double.tryParse(tile.attributes['data-posLeft'] ??
-              tile.attributes['data-posleft'] ??
-              '') ??
+      final left =
+          double.tryParse(
+            tile.attributes['data-posLeft'] ??
+                tile.attributes['data-posleft'] ??
+                '',
+          ) ??
           0;
       final size = double.tryParse(tile.attributes['data-size'] ?? '') ?? 1;
       period = (left / size).floor() + 1;
@@ -156,21 +213,25 @@ TimetableWeek parseTimetableWeek(String source,
       }
     }
 
-    lessons.add(Lesson(
-      id: id,
-      day: day,
-      period: period,
-      span: span,
-      subject: subject,
-      teacher: teacher.isEmpty ? null : teacher,
-      originalTeacher: sub != null && struck != null ? _clean(struck.text) : null,
-      room: room.isEmpty ? null : room,
-      group: group,
-      changed: (tile.attributes['style'] ?? '').contains('#ea8400'),
-      cancelled: cancelled,
-      badges: badges,
-      detailLines: detail.isNotEmpty ? detail : hoverLines,
-    ));
+    lessons.add(
+      Lesson(
+        id: id,
+        day: day,
+        period: period,
+        span: span,
+        subject: subject,
+        teacher: teacher.isEmpty ? null : teacher,
+        originalTeacher: originalTeacher,
+        room: room.isEmpty ? null : room,
+        originalRoom: originalRoom,
+        group: group,
+        changed: (tile.attributes['style'] ?? '').contains('#ea8400'),
+        cancelled: cancelled,
+        cancelReason: cancelReason,
+        badges: badges,
+        detailLines: detail.isNotEmpty ? detail : hoverLines,
+      ),
+    );
   }
   lessons.sort((a, b) {
     final c = a.day.compareTo(b.day);
@@ -178,5 +239,10 @@ TimetableWeek parseTimetableWeek(String source,
   });
 
   return TimetableWeek(
-      monday: monday, periods: periods, days: days, lessons: lessons);
+    monday: monday,
+    periods: periods,
+    days: days,
+    lessons: lessons,
+    events: events,
+  );
 }

@@ -1,10 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../timetable/timetable_screen.dart';
 import 'fallback_page.dart';
 
-/// Cesty Edookitu, které mají vlastní (nativní) obrazovku. Doplňují je
-/// další části aplikace (rozvrh, hodnocení…). Klíč = cesta bez dotazu.
-final nativeRoutes = <String, WidgetBuilder>{};
+/// Cesty Edookitu, které mají vlastní (nativní) obrazovku. Klíč = cesta
+/// bez dotazu.
+final nativeRoutes = <String, WidgetBuilder>{
+  '/timetable/': (_) => const TimetableScreen(),
+};
 
 String _norm(String path) {
   var p = Uri.parse(path).path;

@@ -11,6 +11,7 @@ class CacheEntry {
 class CacheStore {
   CacheStore(this.dir);
   final Directory dir;
+  static int _seq = 0;
 
   File _file(String key) =>
       File('${dir.path}/${base64Url.encode(utf8.encode(key))}.json');
@@ -29,7 +30,9 @@ class CacheStore {
   Future<void> write(String key, Object? json) async {
     await dir.create(recursive: true);
     final f = _file(key);
-    final tmp = File('${f.path}.tmp');
+    // Unikátní dočasný soubor: dva souběžné zápisy téhož klíče se nepoperou.
+    final tmp = File('${f.path}.${DateTime.now().microsecondsSinceEpoch}'
+        '-${_seq++}.tmp');
     await tmp.writeAsString(jsonEncode(
         {'fetchedAt': DateTime.now().toIso8601String(), 'json': json}));
     await tmp.rename(f.path);
