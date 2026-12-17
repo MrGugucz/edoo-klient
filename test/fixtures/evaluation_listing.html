@@ -1,0 +1,3953 @@
+<!DOCTYPE html>
+<html lang="cs">
+    <head>
+        <meta charset="utf-8">
+        <!-- <meta name="viewport" content="width=device-width; initial-scale=1.0; maximum-scale=1.0; user-scalable=0;"> -->
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+        <title>Výpis hodnocení &ndash; Školní portál |  https://www.edookit.com</title>
+        <meta name="msapplication-config" content="none">
+        <meta name="robots" content="noindex">
+        <meta name="edoo-time" content="1797543821963">
+        <meta name="keywords" content="rodiče, studenti, portál, vzdělávání, komunikace, informační systém">
+        <meta name="description" content="Rodičovský portál pro vzájemnou komunikaci školy s rodiči a studenty.">
+
+        <link rel="manifest" href="/progressive-app/manifest?version=1797462002">
+
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-status-bar-style" content="black">
+        <meta name="apple-mobile-web-app-title" content="SOŠ Nové Město na Moravě">
+        <link rel="apple-touch-icon" href="/images/icons/icon-192.png">
+        <link href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:200,200i,300,300i,400,400i,600,600i,700,700i,900,900i&display=swap&subset=cyrillic,cyrillic-ext,greek,greek-ext,latin-ext,vietnamese" rel="stylesheet">
+        <link href="/css/styles.css?v=1795051249" rel="stylesheet">
+        <link href="/js/quill/quill.core.css?v=1795051249" rel="stylesheet">
+        <link href="/js/quill/quill.snow.css?v=1795051249" rel="stylesheet">
+        <link href="/css/quill-core-outside-editor.css?v=1795051249" rel="stylesheet">
+        <link href="/css/quill-snow-outside-editor.css?v=1795051249" rel="stylesheet">
+        <link href="/css/quill-override.css?v=1795051249" rel="stylesheet">
+        <link  rel="stylesheet" media="screen,projection,tv"
+                                                            href="/edoo-icon/style.css?v=0.15"
+                                                            type="text/css">
+        <link href="/css/flag-icons.min.css" rel="stylesheet">
+
+        <link rel="shortcut icon" href="/favicon.ico">
+
+<script>
+    window.edookitIosDownloadI18n = {
+        tapAgain: "Soubor je připraven – klepnutím znovu jej uložíte.",
+        downloadFailed: "Soubor se nepodařilo stáhnout. Zkuste to prosím znovu.",
+        saveFailed: "Soubor se nepodařilo uložit.",
+        tooLarge: "Tento soubor je příliš velký na to, aby jej bylo možné uložit z aplikace. Otevřete prosím stránku v Safari.",
+        shareUnsupported: "Tento soubor nelze z aplikace uložit. Otevřete prosím stránku v Safari."
+    };
+</script>
+<script type="text/javascript" src="/js/edookit-ios-download.js?v=3"></script>
+
+        <script type="text/javascript" src="/js/error-handler.js"></script>
+
+        <script type="text/javascript">
+            // create Edoo singleton
+            var Edoo = Edoo || {};
+        </script>
+
+<script>
+    if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) {
+        window.addEventListener('load', function() {
+            window.history.pushState({ noBackExitsApp: true }, '');
+        });
+
+        window.addEventListener('popstate', function(event) {
+            if (event.state && event.state.noBackExitsApp) {
+                window.history.pushState({ noBackExitsApp: true }, '');
+            }
+        });
+    }
+</script>
+
+<script>
+    (function(i,s,o,g,r,a,m){ i['GoogleAnalyticsObject']=r;i[r]=i[r]||function(){
+        (i[r].q=i[r].q||[]).push(arguments)},i[r].l=1*new Date();a=s.createElement(o),
+            m=s.getElementsByTagName(o)[0];a.async=1;a.src=g;m.parentNode.insertBefore(a,m)
+    })(window,document,'script','//www.google-analytics.com/analytics.js','ga');
+
+    ga('create', "master", "edookit.net");
+    ga('send', 'pageview');
+
+</script>
+
+<script type="text/javascript" src="/js/plus4u/plus4u.js" onerror="throw this"></script>
+
+<script type="text/javascript">
+    function logError(e) {
+        console.error("Došlo k následující chybě:", e);
+        if (document.getElementById('app-initialization-error')) {
+            let el = document.getElementById('app-initialization-error');
+            let err = el.getAttribute('data-text').trim() + ' '
+            if (e instanceof Error) {
+                err += e.message;
+            }
+            else {
+                err += e
+            }
+            alert(err);
+        } else {
+            if (e instanceof Error) {
+                alert("Omlouváme se, došlo k následující chybě:" + e.message);
+            }
+            else {
+                alert("Omlouváme se, došlo k následující chybě:" + e);
+            }
+        }
+    }
+
+    function checkIdmSourcesAvailability(scripts) {
+        Object.entries(scripts).forEach(async (entry) => {
+            let name = entry[0];
+            let script = entry[1];
+
+            if (!script) {
+                return;
+            }
+            let response = null;
+            try {
+                response = await fetch(script);
+            } catch (error) {
+                logError(error);
+                Window.error_cause = {};
+                Window.error_cause.source = 'checkIdmSourcesAvailability';
+                Window.error_cause.scriptName = name;
+                Window.error_cause.scriptUri = script;
+                Window.error_cause.message = error.getMessage;
+                Window.error_cause.cause = error;
+
+                throw new Error(error.getMessage());
+            }
+
+            let ok = response && response.ok;
+            if (!ok) {
+                let msg = "Nepodařilo se stáhnout skript" + ' ' + name + '. ' + "Toto může být způsobeno nastavením Vaší sítě, která zablokovala danou adresu. Prosíme, zkontrolujte nastavení Vaší sítě nebo kontaktujte Vaše školní IT oddělení. URI skriptu:" + ' ' + script + ".";
+                alert(msg);
+
+                Window.error_cause = {};
+                Window.error_cause.source = 'checkIdmSourcesAvailability';
+                Window.error_cause.scriptName = name;
+                Window.error_cause.scriptUri = script;
+                Window.error_cause.response = {};
+                Window.error_cause.response.redirected = response.redirected;
+                Window.error_cause.response.status = response.status;
+                Window.error_cause.response.statusText = response.statusText;
+                Window.error_cause.response.type = response.type;
+                Window.error_cause.response.url = response.url;
+
+                throw new Error(msg);
+            }
+        })
+    }
+
+</script>
+
+<script type="text/javascript">
+    checkIdmSourcesAvailability({
+    'uu_appg01_core.min.js': 'https://cdn.plus4u.net/uu-appg01-core/5.3.0/uu_appg01_core.min.js',
+'uu_appg01_oidc.min.js': 'https://cdn.plus4u.net/uu-appg01-oidc/3.8.1/uu_appg01_oidc.min.js',
+'plus4u.js': '/js/plus4u/plus4u.js',
+            'last': null
+    });
+</script>
+<script type="text/javascript">
+    window.UU5 = {
+        Environment: {
+            "uuapp.oidc.log_level": "INFO",
+            uu_app_oidc_primary_provider: "oidcg02",
+            uu_app_oidc_providers_oidcg02_uri: "https://uuidentity.plus4u.net/uu-oidc-maing02/bb977a99f4cc4c37a2afce3fd599d0a7/oidc",
+            uu_app_oidc_restore_session_on_load: "optional",
+            /* ACF: */
+            uu_app_oidc_backend_available: true,
+            uu_app_oidc_providers_oidcg02_authentication_type: "code",
+            uu_app_oidc_providers_oidcg02_session_crossdomain_strategy: "forward",
+            uu_app_oidc_backend_grant_call_token_available: true,            
+            /* /ACF */
+            uu_app_oidc_redirect_uri: 'https://skola.edookit.net/user/oidc-login-callback',
+            uu_app_oidc_post_logout_redirect_uri: 'https://skola.edookit.net/user/oidc-logout-callback',
+            uu_app_oidc_providers_oidcg01_enabled: false,
+            uu_app_oidc_providers_oidcg02_enabled: true,
+            uu_app_oidc_providers_oidcg02_client_id: "c450f6a4931343349b64b64871dbffcf"
+        }
+    };
+</script>
+
+                 <!-- legacy libs -->
+         <script src="/js/jquery-1.8.3.min.js?v=1711334122" onerror="throw this"></script>
+         <script src="/js/External/jquery.autosize.js?v=1711334122" onerror="throw this"></script>
+         <script src="/js/External/jquery-ui-1.11.4.min.js?v=1711334122" onerror="throw this"></script>
+         <script src="/js/External/jquery-te-1.4.0.min.js?v=1711334122" onerror="throw this"></script>
+         <script src="/js/External/jquery.magnific-popup.js?v=1711334122" onerror="throw this"></script>
+         <script src="/js/edoo-quill/edoo-quill.js?v=1779150774" onerror="throw this"></script>
+         <script src="/js/select2/select2.full.min.js?v=1711334122" onerror="throw this"></script>
+         <script src="/js/select2/i18n/cs.js?v=1711334122" onerror="throw this"></script>
+         <script src="/js/select2/i18n/en.js?v=1711334122" onerror="throw this"></script>
+         <script src="/js/select2/i18n/de.js?v=1711334122" onerror="throw this"></script>
+         <script src="/js/select2/i18n/uk.js?v=1711334122" onerror="throw this"></script>
+         <script src="/js/select2/i18n/sk.js?v=1711334122" onerror="throw this"></script>
+         <script src="/js/select2/i18n/vi.js?v=1711334122" onerror="throw this"></script>
+         <script src="/js/select2/i18n/pl.js?v=1711334122" onerror="throw this"></script>
+         <script src="/js/External/editor.js?v=1795483224" onerror="throw this"></script>
+         <script src="/js/External/nette.ajax.min.js?v=1711334122" onerror="throw this"></script>
+         <script src="/js/External/fastclick.js?v=1711334122" onerror="throw this"></script>
+         <script src="/js/bootstrap.js?v=1711334122" onerror="throw this"></script>
+         <script src="/js/before-load.js?v=1792455641" onerror="throw this"></script>
+         <script src="/js/Main.js?v=1711334122" onerror="throw this"></script>
+         <script src="/js/External/Edoo.js?v=1786494337" onerror="throw this"></script>
+         <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js" onerror="throw this"></script>
+         <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-messaging.js" onerror="throw this"></script>
+         <script src="/js/plus4u/plus4u.js?v=1711334122" onerror="throw this"></script>
+         <script src="/js/plus4u/pairing.js?v=1726104791" onerror="throw this"></script>
+
+        <script src="https://cdng02.plus4u.net/b686718ad49d3ec4d88936576cd830c2/uu-uu5loaderg01/1.x/uu5loaderg01.min.js" crossorigin="anonymous" onerror="throw this"></script>
+        <script src="/js/uu-uu5g05/1.0.0/assets/libs-config.js" onerror="throw this"></script>
+        <script type="text/javascript">
+        
+            Uu5Loader.config({
+                imports: { /* required libs */
+                
+                  "uu_appg01_core" : "https://cdn.plus4u.net/uu-appg01-core/5.0.0/uu_appg01_core.min.js",
+                  "uu_appg01" : "https://cdn.plus4u.net/uu-appg01/5.0.0/uu_appg01.min.js",
+                  "uu_appg01_oidc" : "https://cdn.plus4u.net/uu-appg01-oidc/3.8.1/uu_appg01_oidc.min.js",
+                  "netteForms" : "/js/External/netteForms.min.js?v=1711334122",
+                  "after_load" : "/js/after-load.js?v=1711334122",
+                  "pdf_compatibility" : "/js/compatibility.js?v=1711334122",
+                  "pdf" : "/js/pdf.js?v=1711334122",
+                  "Edoo_last" : "/js/External/Edoo.Last.js?v=1711334122",
+            }});
+            Promise.all([
+                
+                  Uu5Loader.import("uu_appg01_core"),
+                  Uu5Loader.import("uu_appg01"),
+
+            ]);
+            const libraryImportPromise = Uu5Loader.import("uu_appg01_oidc");
+            
+        </script>
+
+    </head>
+    <body id="top">
+        <div id="main-menu-background" class="desktop"></div><div id="main-menu" class="new">
+            <div id="menu-scroll-container" data-previous-scroll="0" data-initial-height="0" style="top:0px">
+
+    <div class="blank desktop"></div>
+    <div class="edookit-logo-container desktop">
+        <a href="/">
+            <img src="/images/logo/edookit-logo-official.png" class="system-logo" alt="Logo" />
+        </a>
+    </div>
+    <div class="organization-logo-container desktop">
+        <a href="/">
+            <img src="/files/fetch-logo?file=1de5691b-4a59-471d-9194-ec9d697e438c" alt="Logo školy">
+        </a>
+    </div>
+
+    <div class="organization-name-container desktop">
+        <a href="/">
+            <span class="organization-name-text">SOŠ Nové Město na Moravě</span>
+        </a>
+    </div>
+
+    <div class="mobile menu-search-bar-container">
+<div class="searchBarContainer" id="searchBarContainerMenu">
+        <div id="searchBarMenu" class="searchBar">
+            <form action="/evaluation/listing" method="post" name="searchBarMenu" id="frm-mainMenu-searchBar-searchBar">
+                <input type="text" name="searchBarText" placeholder="Hledat" id="searchBarInputMenu">
+                <div
+                    id="searchIconMenu"
+                    class="searchIcon"
+                    onclick="
+                        if (document.getElementById('searchBarInput'.concat(&quot;Menu&quot;)).value.length > 0) {
+                            this.parentNode.submit();
+                            Edoo.notification.showLoadingNotification();
+                        }
+                        "
+                    onmouseover="
+                        if (document.getElementById('searchBarInput'.concat(&quot;Menu&quot;)).value.length > 0) {
+                            this.style.cursor = 'pointer';
+                        } else {
+                            this.style.cursor = 'default';
+                        }
+                        "
+                >
+<svg xmlns="http://www.w3.org/2000/svg" width="15" height="16" viewBox="0 0 15 16">
+    <g fill="#377FEA" fill-rule="evenodd" transform="translate(-12 -9)">
+        <g fill-rule="nonzero">
+            <path d="M17.804 21.2c-3.13 0-5.739-2.667-5.739-5.867s2.609-5.866 5.74-5.866c3.13 0 5.738 2.666 5.738 5.866 0 3.2-2.608 5.867-5.739 5.867zm0-10.667c-2.608 0-4.695 2.134-4.695 4.8 0 2.667 2.087 4.8 4.695 4.8 2.609 0 4.696-2.133 4.696-4.8 0-2.666-2.087-4.8-4.696-4.8z"/>
+            <path d="M21.978 18.867l4.565 4.666c.196.2.196.534 0 .734-.13.133-.326.133-.39.133-.131 0-.327 0-.392-.133L21.196 19.6l.782-.733z"/>
+        </g>
+    </g>
+</svg>
+                </div>
+            <input type="hidden" name="_do" value="mainMenu-searchBar-searchBar-submit"></form>
+
+        </div>
+
+</div>
+    </div>
+
+    <div class="main-menu-container" id="menu-items">
+
+            <ul class="main-iconed-menu">
+                <li class="overview ">
+                    <a href="/" class="overview">
+                        <span class="link-text">Hlavní panel</span>
+                    </a>
+                </li>
+
+
+
+
+                <li class="updates ">
+
+                    <a class="desktop" href="/overview/updates">
+                        <span class="link-text">Schránka</span>
+                    </a>
+                    <a class="mobile submenu-opener">
+                        <span class="link-text">Schránka</span>
+                    </a>
+<ul class="submenu">
+    <li><a  href="/overview/updates"><span class="link-text">Přijaté</span></a></li>
+    <li><a  href="/overview/sent"><span class="link-text">Odeslané</span></a></li>
+    <li><a  href="/messages/addressees"><span class="link-text">Příjemci</span></a></li>
+    <li><a  href="/overview/archive"><span class="link-text">Archiv 2026/27</span></a></li>
+</ul>
+                </li>
+
+
+                    <li class="evaluation active">
+                        <a
+                            class="desktop"
+                            href="/evaluation/"
+                        >
+                            <span class="link-text">Hodnocení</span>
+                        </a>
+                        <a class="mobile submenu-opener">
+                            <span class="link-text">Hodnocení</span>
+                        </a>
+<ul class="submenu">
+    <li><a href="/evaluation/"><span class="link-text">Hodnocení po předmětech</span></a></li>
+    <li><a href="/evaluation/listing" class="active"><span class="link-text">Výpis hodnocení</span></a></li>
+    <li><a href="/evaluation/trends"><span class="link-text">Trendy v prospěchu</span></a></li>
+    <li><a href="/evaluation/records"><span class="link-text">Chování</span></a></li>
+    <li><a href="/evaluation/overall"><span class="link-text">Celkové hodnocení</span></a></li>
+</ul>
+                    </li>
+
+
+                <li class="assignments ">
+                    <a
+                        class="desktop"
+                        href="/assignments/"
+                    >
+                        <span class="link-text">Domácí úkoly</span>
+                    </a>
+                    <a class="mobile submenu-opener">
+                        <span class="link-text">Domácí úkoly</span>
+                    </a>
+<ul class="submenu">
+    <li><a  href="/assignments/"><span class="link-text">Nadcházející úkoly</span></a></li>
+    <li><a  href="/assignments/archive"><span class="link-text">Dřívější úkoly</span></a></li>
+</ul>
+                </li>
+
+                <li class="exams ">
+                    <a class="desktop" href="/exams/">
+                        <span class="link-text">Písemky, zkoušení</span>
+                    </a>
+                    <a class="mobile submenu-opener">
+                        <span class="link-text">Písemky, zkoušení</span>
+                    </a>
+<ul class="submenu">
+    <li><a  href="/exams/"><span class="link-text">Nadcházející písemky, zkoušení</span></a></li>
+    <li><a  href="/exams/archive"><span class="link-text">Proběhlé písemky, zkoušení</span></a></li>
+</ul>                </li>
+
+
+
+                <li class="materials ">
+
+
+                    <a class="desktop" href="/materials/">
+                        <span class="link-text">Výukové materiály</span>
+                    </a>
+                    <a class="mobile submenu-opener">
+                        <span class="link-text">Výukové materiály</span>
+                    </a>
+
+
+
+
+<ul class="submenu">
+    <li><a  href="/materials/"><span class="link-text">Výukové materiály</span></a></li>
+    <li><a  href="/course-kit/my-courses"><span class="link-text">Moje Red Monster kurzy</span></a></li>
+</ul>
+                </li>
+
+
+                <li class="lesson-plans ">
+                    
+                    <a class="desktop" href="/lesson-plans/">
+                        <span class="link-text">Učivo, program</span>
+                    </a>
+                    <a class="mobile submenu-opener">
+                        <span class="link-text">Učivo, program</span>
+                    </a>
+<ul class="submenu">
+    <li><a  href="/lesson-plans/"><span class="link-text">Učivo v hodinách</span></a></li>
+    <li><a  href="/lesson-plans/thematic-plans"><span class="link-text">Tematické plány</span></a></li>
+</ul>
+                </li>
+
+                <li class="activity ">
+                    <a href="/activity/">
+                        <span class="link-text">Aktivita v hodině</span>
+                    </a>
+                </li>
+
+                <li class="consents ">
+                    <a class="desktop" href="/consents/">
+                        <span class="link-text">Souhlasy</span>
+                    </a>
+                    <a class="mobile submenu-opener">
+                        <span class="link-text">Souhlasy</span>
+                    </a>
+<ul class="submenu">
+    <li><a  href="/consents/"><span class="link-text">Aktuální souhlasy</span></a></li>
+    <li><a  href="/consents/archive"><span class="link-text">Propadlé souhlasy</span></a></li>
+</ul>
+                </li>
+
+
+                <li class="courses ">
+                    <a class="desktop" href="/courses/">
+                        <span class="link-text">Předměty</span>
+                    </a>
+                    <a class="mobile submenu-opener">
+                        <span class="link-text">Předměty</span>
+                    </a>
+<ul class="submenu">
+    <li><a  href="/courses/"><span class="link-text">Předměty</span></a></li>
+    <li><a  href="/groups/"><span class="link-text">Třídy (skupiny)</span></a></li>
+    <li><a  href="/courses/enroll"><span class="link-text">Zápis předmětů</span></a></li>
+</ul>
+                </li>
+
+
+                <li class="achievements ">
+                    <a href="/achievements/">
+                        <span class="link-text">Odznaky od Edookitu</span>
+                    </a>
+                </li>
+
+                    <li class="timetable-menu-item ">
+                        <a class="desktop" href="
+                        /timetable/
+                    ">
+                            <span class="link-text">Rozvrh, události</span>
+                        </a>
+                        <a class="mobile submenu-opener">
+                            <span class="link-text">Rozvrh, události</span>
+                        </a>
+<ul class="submenu">
+    <li><a href="/timetable/" >Rozvrh</a></li>
+    
+    <li><a  href="/timetable/upcoming"><span class="link-text">Mé budoucí události</span></a></li>
+    <li><a  href="/timetable/archive"><span class="link-text">Mé proběhlé události</span></a></li>
+    
+    
+</ul>
+                    </li>
+
+
+                    <li class="attendance ">
+                        <a class="desktop" href="
+                        /attendance/
+                    ">
+                            <span class="link-text">Docházka</span>
+                        </a>
+                        <a class="mobile submenu-opener">
+                            <span class="link-text">Docházka</span>
+                        </a>
+<ul class="submenu">
+        <li><a  href="/attendance/"><span class="link-text">Neomluvené absence</span></a></li>
+    <li>
+        <a
+            href="/attendance/excused"
+        ><span class="link-text">Omluvené absence</span></a>
+    </li>
+    <li><a  href="/attendance/stats"><span class="link-text">Celkový přehled docházky</span></a></li>
+        <li><a  href="/attendance/family-overview"><span class="link-text">Celkový výpis docházky</span></a></li>
+</ul>
+                    </li>
+
+
+
+
+                <li class="portfolios ">
+                    <a
+                        class="desktop"
+                        href="
+                                /portfolios/
+                        "
+                    >
+                        <span class="link-text">Portfolio prací žáka</span>
+                    </a>
+                    <a class="mobile submenu-opener">
+                        <span class="link-text">Portfolio prací žáka</span>
+                    </a>
+<ul class="submenu">
+    <li><a  href="/portfolios/"><span class="link-text">Portfolio prací žáka</span></a></li>
+</ul>
+                </li>
+
+
+
+
+
+
+                <li class="discussions ">
+                    <a href="/discussions/">
+                        <span class="link-text">Diskuze</span>
+                    </a>
+                </li>
+
+
+                <li class="settings ">
+                    <a
+                        class="desktop"
+                        href="/settings/idm"
+                    >
+                        <span class="link-text">Nastavení</span>
+                    </a>
+                    <a class="mobile submenu-opener">
+                        <span class="link-text">Nastavení</span>
+                    </a>
+<ul class="submenu">
+
+    <li>
+        <a
+            
+            href="/settings/idm"
+        >
+        <span class="link-text">
+                Přihlašování
+            </span>
+        </a>
+    </li>
+    <li>
+    </li>
+    <li>
+        <a
+            
+            href="/settings/preferences"
+        >
+            <span class="link-text">
+                Nastavení účtu
+            </span>
+        </a>
+    </li>
+    <li>
+        <a
+            
+            href="/settings/data-check"
+        >
+            <span class="link-text">
+                Kontrola osobních údajů
+            </span>
+        </a>
+    </li>
+</ul>
+                </li>
+            </ul>
+
+    </div>
+
+    <div class="year-switcher-container">
+<div style="display: none;" id="term-selector">
+    <div  id="term-selector-inner">
+            <a href="/evaluation/listing?mainMenu-termSelector-new=138&amp;do=mainMenu-termSelector-change" class="selected" id="selected-term">2026/27</a>
+            <a href="/evaluation/listing?mainMenu-termSelector-new=135&amp;do=mainMenu-termSelector-change">2025/26</a>
+            <a href="/evaluation/listing?mainMenu-termSelector-new=132&amp;do=mainMenu-termSelector-change">2024/25</a>
+            <a href="/evaluation/listing?mainMenu-termSelector-new=129&amp;do=mainMenu-termSelector-change">2023/24</a>
+            <a href="/evaluation/listing?mainMenu-termSelector-new=126&amp;do=mainMenu-termSelector-change">2022/23</a>
+            <a href="/evaluation/listing?mainMenu-termSelector-new=123&amp;do=mainMenu-termSelector-change">2021/22</a>
+            <a href="/evaluation/listing?mainMenu-termSelector-new=120&amp;do=mainMenu-termSelector-change">2020/21</a>
+            <a href="/evaluation/listing?mainMenu-termSelector-new=117&amp;do=mainMenu-termSelector-change">2019/20</a>
+            <a href="/evaluation/listing?mainMenu-termSelector-new=112&amp;do=mainMenu-termSelector-change">2018/19</a>
+            <a href="/evaluation/listing?mainMenu-termSelector-new=10&amp;do=mainMenu-termSelector-change">2017/18</a>
+            <a href="/evaluation/listing?mainMenu-termSelector-new=7&amp;do=mainMenu-termSelector-change">2016/17</a>
+            <a href="/evaluation/listing?mainMenu-termSelector-new=4&amp;do=mainMenu-termSelector-change">2015/16</a>
+            <a href="/evaluation/listing?mainMenu-termSelector-new=64&amp;do=mainMenu-termSelector-change">2014/15</a>
+            <a href="/evaluation/listing?mainMenu-termSelector-new=61&amp;do=mainMenu-termSelector-change">2013/14</a>
+            <a href="/evaluation/listing?mainMenu-termSelector-new=58&amp;do=mainMenu-termSelector-change">2012/13</a>
+            <a href="/evaluation/listing?mainMenu-termSelector-new=55&amp;do=mainMenu-termSelector-change">2011/12</a>
+            <a href="/evaluation/listing?mainMenu-termSelector-new=103&amp;do=mainMenu-termSelector-change">2010/11</a>
+            <a href="/evaluation/listing?mainMenu-termSelector-new=100&amp;do=mainMenu-termSelector-change">2009/10</a>
+            <a href="/evaluation/listing?mainMenu-termSelector-new=97&amp;do=mainMenu-termSelector-change">2008/09</a>
+            <a href="/evaluation/listing?mainMenu-termSelector-new=109&amp;do=mainMenu-termSelector-change">2007/08</a>
+            <a href="/evaluation/listing?mainMenu-termSelector-new=106&amp;do=mainMenu-termSelector-change">2006/07</a>
+    </div>
+</div>
+
+<div id="term-selected"
+     onclick="openTermSelector(0)">
+            <span >2026/27</span>
+<svg xmlns="http://www.w3.org/2000/svg" width="11" height="18" viewBox="0 0 11 18">
+    <g fill="none" fill-rule="evenodd">
+        <g class="expand" fill="#DDD">
+            <path d="M5.5 15.065l4.017-3.934a.458.458 0 0 1 .644.003l.704.704a.46.46 0 0 1-.001.65l-5.04 5.007a.457.457 0 0 1-.648 0l-5.04-5.007a.458.458 0 0 1-.002-.65l.704-.704a.458.458 0 0 1 .645-.003L5.5 15.065zM5.5 2.81L1.483 6.744a.458.458 0 0 1-.644-.003l-.704-.704a.46.46 0 0 1 .001-.65L5.176.38a.457.457 0 0 1 .648 0l5.04 5.007c.18.179.181.47.002.65l-.704.704a.458.458 0 0 1-.645.003L5.5 2.81z"/>
+        </g>
+    </g>
+</svg>
+<svg class="large" xmlns="http://www.w3.org/2000/svg" width="16" height="26" viewBox="0 0 11 18">
+    <g fill="none" fill-rule="evenodd">
+        <g class="expand" fill="#DDD">
+            <path d="M5.5 15.065l4.017-3.934a.458.458 0 0 1 .644.003l.704.704a.46.46 0 0 1-.001.65l-5.04 5.007a.457.457 0 0 1-.648 0l-5.04-5.007a.458.458 0 0 1-.002-.65l.704-.704a.458.458 0 0 1 .645-.003L5.5 15.065zM5.5 2.81L1.483 6.744a.458.458 0 0 1-.644-.003l-.704-.704a.46.46 0 0 1 .001-.65L5.176.38a.457.457 0 0 1 .648 0l5.04 5.007c.18.179.181.47.002.65l-.704.704a.458.458 0 0 1-.645.003L5.5 2.81z"/>
+        </g>
+    </g>
+</svg>
+
+</div>    </div>
+
+</div>
+
+<script>
+    jQuery(function(){
+        Edoo.mainMenu.init();
+    });
+</script>
+
+        </div><div id="right-container">
+            <div class="wrapper" id="wrapper">
+    <div id="loading" class="loading-notification">
+        Načítání
+    </div>
+    <div id="loading-notification-overlay" class="loading-notification-overlay"></div>
+
+    <script type="text/javascript">
+        Edoo.notification.init();
+    </script>
+                <div id="header" class="new">
+<div class="heading mobile" id="page-heading">
+    
+</div>
+<div class="heading mobile menu" id="menu-heading" style="display: none">
+    Menu
+</div>
+
+
+<div class="menu-icon mobile" onclick="Edoo.header.handleResponsiveMenu();">
+    <div id="menu-icon" style="display:block;">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="20" height="16"
+     viewBox="0 0 20 16">
+	<g fill="#377FEA" transform="translate(.222 .667)">
+		<rect width="19.556" height="2.444" y="6.111" rx=".659"/>
+		<rect width="11" height="2.444" x="8.556" y="12.222" rx=".659"/>
+		<rect width="11" height="2.444" rx=".659"/>
+	</g>
+</svg>
+    </div>
+    <div id="cancel-icon" style="display: none">
+<svg xmlns="http://www.w3.org/2000/svg" width="18" height="19" viewBox="0 0 13 14">
+    <g fill="none" fill-rule="evenodd" transform="translate(-1337 -40)">
+        <g fill="#377FEA" fill-rule="nonzero">
+            <path d="M1349.395 53.208c-.138 0-.346 0-.415-.145l-11.052-11.667a.595.595 0 0 1 0-.802.522.522 0 0 1 .76 0l11.052 11.666a.595.595 0 0 1 0 .803c0 .145-.207.145-.345.145z"/>
+            <path d="M1338.342 53.208c-.138 0-.345 0-.414-.145a.595.595 0 0 1 0-.803l11.052-11.666a.522.522 0 0 1 .76 0 .595.595 0 0 1 0 .802l-11.053 11.667c0 .145-.207.145-.345.145z"/>
+        </g>
+    </g>
+</svg>
+    </div>
+</div>
+<div id="edookit-logo-header" class="mobile edookit-logo-header">
+    <a href="/">
+        <img src="/images/logo/edookit-logo-official.png" class="system-logo" alt="Logo" />
+    </a>
+</div>
+
+<div class="right">
+    <div class="searchBarContainer desktop" id="searchBarContainerHeader">
+        <div id="searchBarHeader" class="searchBar">
+            <form action="/evaluation/listing" method="post" name="searchBarHeader" id="frm-header-searchBar-searchBar">
+                <input type="text" name="searchBarText" placeholder="Hledat" id="searchBarInputHeader">
+                <div
+                    id="searchIconHeader"
+                    class="searchIcon"
+                    onclick="
+                        if (document.getElementById('searchBarInput'.concat(&quot;Header&quot;)).value.length > 0) {
+                            this.parentNode.submit();
+                            Edoo.notification.showLoadingNotification();
+                        }
+                        "
+                    onmouseover="
+                        if (document.getElementById('searchBarInput'.concat(&quot;Header&quot;)).value.length > 0) {
+                            this.style.cursor = 'pointer';
+                        } else {
+                            this.style.cursor = 'default';
+                        }
+                        "
+                >
+<svg xmlns="http://www.w3.org/2000/svg" width="15" height="16" viewBox="0 0 15 16">
+    <g fill="#377FEA" fill-rule="evenodd" transform="translate(-12 -9)">
+        <g fill-rule="nonzero">
+            <path d="M17.804 21.2c-3.13 0-5.739-2.667-5.739-5.867s2.609-5.866 5.74-5.866c3.13 0 5.738 2.666 5.738 5.866 0 3.2-2.608 5.867-5.739 5.867zm0-10.667c-2.608 0-4.695 2.134-4.695 4.8 0 2.667 2.087 4.8 4.695 4.8 2.609 0 4.696-2.133 4.696-4.8 0-2.666-2.087-4.8-4.696-4.8z"/>
+            <path d="M21.978 18.867l4.565 4.666c.196.2.196.534 0 .734-.13.133-.326.133-.39.133-.131 0-.327 0-.392-.133L21.196 19.6l.782-.733z"/>
+        </g>
+    </g>
+</svg>
+                </div>
+            <input type="hidden" name="_do" value="header-searchBar-searchBar-submit"></form>
+
+        </div>
+
+</div>
+
+    <div class="space"></div>
+    <a class="new-message desktop" href="/messages/new">
+
+    </a>
+    <a class="new-message mobile" id="new-message-mobile" href="/messages/new">
+
+    </a>
+    <div class="space"></div>
+    <div id="headerAvatar" class="avatar desktop-soft" style="width: 33px; height: 33px; line-height: 33px; -webkit-border-radius: 33px; -moz-border-radius: 33px; border-radius: 33px; font-size: 15.5px;">JN</div>
+    <div id="headerAvatarMobile" class="avatar mobile-soft" style="width: 24px; height: 24px; line-height: 24px; -webkit-border-radius: 24px; -moz-border-radius: 24px; border-radius: 24px; font-size: 11px;">JN</div>
+    <div class="avatar profile-close" id="profileClose" style="display:none;">
+        X
+    </div>
+</div>
+
+<div class="profileMenu" id="profileMenu" style="display:none;">
+    <div id="profileMenuAvatar" class="avatar desktop-soft" style="width: 96px; height: 96px; line-height: 96px; -webkit-border-radius: 96px; -moz-border-radius: 96px; border-radius: 96px; font-size: 45px;">JN</div>
+    <div id="profileMenuAvatarMobile" class="avatar mobile-soft" style="width: 156px; height: 156px; line-height: 156px; -webkit-border-radius: 156px; -moz-border-radius: 156px; border-radius: 156px; font-size: 75px;">JN</div>
+
+    <div class="fullname">
+        Jan Novák (0000-0000-1)
+    </div>
+
+
+    <div class="role">
+                    žák
+
+    </div>
+
+    <div class="line">
+
+    </div>
+
+    <ul class="menu">
+        <li class="messages">
+            <a href="/messages/new" class="messages">
+                <span class="link-text">Nová zpráva</span>
+            </a>
+        </li>
+        <li class="guide">
+            <a href="https://edookit.com/rodicovsky-portal" target="_blank" class="guide">
+                <span class="link-text">Průvodce portálem</span>
+            </a>
+        </li>
+        <li class="settings">
+            <a href="/settings/preferences" class="settings">
+                <span class="link-text">Nastavení</span>
+            </a>
+        </li>
+        <li class="settings">
+            <a href="/settings/idm" class="settings">
+                <span class="link-text">Přihlašování Plus4U</span>
+            </a>
+        </li>
+        <li class="logout">
+            <a href="/user/logout" class="logout">
+                <span class="link-text">Odhlásit se</span>
+            </a>
+        </li>
+    </ul>
+
+
+</div>
+
+
+<script>
+        jQuery(function(){
+            Edoo.header.init(
+                "Everyone",
+                "/evaluation/listing?do=header-changeQuickPersonFilter",
+                false,
+                true
+            );
+        });
+</script>
+                </div>
+<div id="snippet--content">                    <div id="holder" >
+                        <div class="old" id="holder_in">
+    <div id="content-column" class="old">
+        <div id="content">
+<!--[if lte IE 8]>
+    <div class="flashes">
+        <div class="flash error">
+            Používáte zastaralý internetový prohlížeč. Stránka nebude správně zobrazena a některé funkce portálu budou vypnuty. Doporučujeme aktualizovat Váš prohlížeč na nejnovější verzi nebo použít jiný, například  <a href="https://www.google.com/chrome/" target="_blank">Chrome</a>.</div>
+    </div>
+<![endif]-->
+<noscript>
+    <div class="flash info">Prosím povolte použití Javascriptu ve vašem prohlížeči anebo použijte jiný prohlížeč. Zdarma si můžete nainstalovat například Google Chrome nebo Mozilla Firefox. Děkujeme.</div>
+</noscript>
+            <section class="content">
+
+    <h2>Výpis hodnocení</h2>
+
+    <div class="page-help">
+            Výpis hodnocení seřazený podle data hodnocení  (nejnovější nahoře). Sumární (čtvrtletní, pololetní a závěrečné ) hodnocení má oranžovou barvu.
+    </div>
+
+
+<script type="text/javascript">
+function subdue(subdued) {
+    subdued.style.backgroundColor = 'transparent';
+    subdued.style.borderRadius = '0px';
+    subdued.style.fontWeight = 'normal';
+    subdued.style.color = '#989898';
+}
+
+function highlight(highlighted) {
+    highlighted.style.backgroundColor = '#dde9f6';
+    highlighted.style.borderRadius = '5px';
+    highlighted.style.fontWeight = 'bold';
+    highlighted.style.color = 'black';
+}
+
+function checkEmpty(id) {
+
+    if(id == 'all') {
+        var courseClass = 'anyCourse';
+    } else if(id == 'none') {
+        var courseClass = 'noCourse';
+    } else if(id == 'incomplete') {
+        var courseClass = 'incomplete';
+    } else {
+        var courseClass = 'course' + id;
+    }
+
+    for(i = 1; i <= 3; i++) {
+        var partWithoutSelectorExists = true;
+        if(document.getElementById('shown' + i) == null) {
+            partWithoutSelectorExists = false;
+        }
+
+
+        if(partWithoutSelectorExists) {
+            var other = document.getElementById('shown' + i).getElementsByClassName(courseClass);
+        }
+
+        if(document.getElementById('shownSelector' + i)) {
+            var selectored = document.getElementById('shownSelector' + i).getElementsByClassName(courseClass);
+
+            if(selectored.length == 0) {
+                document.getElementById('noSuchSelector' + i).style.display = 'block';
+                document.getElementById('shownSelector' + i).style.display = 'none';
+            } else {
+                document.getElementById('noSuchSelector' + i).style.display = 'none';
+                document.getElementById('shownSelector' + i).style.display = 'block';
+            }
+        }
+
+        if(partWithoutSelectorExists) {
+            if(other.length == 0) {
+                document.getElementById('noSuch' + i).style.display = 'block';
+                document.getElementById('shown' + i).style.display = 'none';
+            } else {
+                document.getElementById('noSuch' + i).style.display = 'none';
+                document.getElementById('shown' + i).style.display = 'block';
+            }
+        }
+    }
+
+
+}
+
+function handleRedirect(fragment) {
+    var input = document.getElementById('fragment');
+    if (input) {
+        input.value = fragment;
+    }
+}
+
+function showCourse(id) {
+    window.location.hash = id;
+    handleRedirect(id);
+    var all = document.getElementsByClassName('table_row');
+    var courses = document.getElementsByClassName('course' + id);
+    var filters = document.getElementsByClassName('otf');
+
+
+
+    for(var i = 0; i < all.length; i++){
+        all[i].style.display = 'none';
+    }
+
+    for(var i = 0; i < courses.length; i++){
+        courses[i].style.display = 'block';
+    }
+
+    for(var i = 0; i < filters.length; i++){
+        subdue(filters[i]);
+    }
+    highlight(document.getElementById('filter' + id));
+
+    checkEmpty(id);
+}
+
+function showAll() {
+    window.location.hash = 'all';
+    handleRedirect('all');
+    var all = document.getElementsByClassName('table_row');
+    var filters = document.getElementsByClassName('otf');
+
+
+
+    for(var i = 0; i < all.length; i++){
+        all[i].style.display = 'block';
+    }
+
+    for(var i = 0; i < filters.length; i++){
+        subdue(filters[i]);
+    }
+
+    highlight(document.getElementById('filterAll'));
+    checkEmpty('all');
+}
+
+function showIncomplete() {
+    window.location.hash = 'incomplete';
+    handleRedirect('incomplete');
+    var all = document.getElementsByClassName('table_row');
+    var filters = document.getElementsByClassName('otf');
+
+    for(var i = 0; i < all.length; i++){
+        if (hasClass(all[i], 'incomplete')) {
+            all[i].style.display = 'block';
+        } else {
+            all[i].style.display = 'none';
+        }
+    }
+
+    for(var i = 0; i < filters.length; i++){
+        subdue(filters[i]);
+    }
+
+    highlight(document.getElementById('filterIncomplete'));
+    checkEmpty('incomplete');
+}
+
+function showWithoutCourse() {
+    window.location.hash = 'other';
+    handleRedirect('other');
+    var all = document.getElementsByClassName('table_row');
+    var filters = document.getElementsByClassName('otf');
+    var noCourses = document.getElementsByClassName('noCourse');
+
+
+
+    for(var i = 0; i < all.length; i++){
+        all[i].style.display = 'none';
+    }
+
+    for(var i = 0; i < noCourses.length; i++){
+        noCourses[i].style.display = 'block';
+    }
+
+    for(var i = 0; i < filters.length; i++){
+        subdue(filters[i]);
+    }
+
+    highlight(document.getElementById('filterWithoutCourse'));
+    checkEmpty('none');
+}
+
+function setView()
+{
+    switch (window.location.hash.substr(1)) {
+        case 'other':
+            showWithoutCourse();
+            break;
+        case 'all':
+        case null:
+            showAll();
+            break;
+        case 'incomplete':
+            showIncomplete();
+            break;
+        default:
+            showCourse(window.location.hash.substr(1));
+            break;
+    }
+}
+
+window.addEventListener('load', function(){
+    if (!window.location.hash) {
+        window.location.hash = 'all';
+    }
+    setView();
+});
+
+
+window.onhashchange = function() {
+    setView();
+}
+
+</script>
+
+<div style="margin: 0px 2px" class="table_filters subfilters">
+    <ul>
+        <li class="subfilter otf showAllFilter" id="filterAll" onclick="showAll()" style="background-color:#dde9f6;border-radius:5px;font-weight:bold;color:black">
+            Vše
+        </li>
+            <li class="subfilter otf" id="filter11834" title="AJ - Anglický jazyk" onclick="showCourse(11834)">
+                    AJ - Anglický…
+                    <em class="objectFilterCounter">(1)</em>
+            </li>
+            <li class="subfilter otf" id="filter11832" title="AJ - Anglický jazyk" onclick="showCourse(11832)">
+                    AJ - Anglický…
+                    <em class="objectFilterCounter">(8)</em>
+            </li>
+            <li class="subfilter otf" id="filter11791" title="ČJL - Český jazyk a literatura" onclick="showCourse(11791)">
+                    ČJL - Český…
+                    <em class="objectFilterCounter">(6)</em>
+            </li>
+            <li class="subfilter otf" id="filter12024" title="DOP - Doprava" onclick="showCourse(12024)">
+                    DOP - Doprava
+                    <em class="objectFilterCounter">(5)</em>
+            </li>
+            <li class="subfilter otf" id="filter11975" title="DOT - Dopravní telematika" onclick="showCourse(11975)">
+                    DOT - Dopravní…
+                    <em class="objectFilterCounter">(3)</em>
+            </li>
+            <li class="subfilter otf" id="filter11978" title="EKO - Ekonomika" onclick="showCourse(11978)">
+                    EKO - Ekonomika
+                    <em class="objectFilterCounter">(5)</em>
+            </li>
+            <li class="subfilter otf" id="filter11896" title="F - Fyzika" onclick="showCourse(11896)">
+                    F - Fyzika
+                    <em class="objectFilterCounter">(2)</em>
+            </li>
+            <li class="subfilter otf" id="filter11958" title="ICT - Informační a komunikační technologie" onclick="showCourse(11958)">
+                    ICT -…
+                    <em class="objectFilterCounter">(3)</em>
+            </li>
+            <li class="subfilter otf" id="filter12040" title="LOG - Logistika v dopravě" onclick="showCourse(12040)">
+                    LOG -…
+                    <em class="objectFilterCounter">(6)</em>
+            </li>
+            <li class="subfilter otf" id="filter11911" title="M - Matematika" onclick="showCourse(11911)">
+                    M - Matematika
+                    <em class="objectFilterCounter">(6)</em>
+            </li>
+            <li class="subfilter otf" id="filter11863" title="NJ - Německý jazyk" onclick="showCourse(11863)">
+                    NJ - Německý…
+                    <em class="objectFilterCounter">(2)</em>
+            </li>
+            <li class="subfilter otf" id="filter11447" title="PRX - Praxe" onclick="showCourse(11447)">
+                    PRX - Praxe
+                    <em class="objectFilterCounter">(5)</em>
+            </li>
+            <li class="subfilter otf" id="filter11445" title="PRE - Přeprava" onclick="showCourse(11445)">
+                    PRE - Přeprava
+                    <em class="objectFilterCounter">(5)</em>
+            </li>
+            <li class="subfilter otf" id="filter11446" title="SZT - Sdělovací a zabezpeč. technika" onclick="showCourse(11446)">
+                    SZT -…
+                    <em class="objectFilterCounter">(4)</em>
+            </li>
+            <li class="subfilter otf" id="filter11883" title="ZSV - Základy společenských věd" onclick="showCourse(11883)">
+                    ZSV - Základy…
+                    <em class="objectFilterCounter">(2)</em>
+            </li>
+            <li class="subfilter otf" id="filter11905" title="Z - Zeměpis" onclick="showCourse(11905)">
+                    Z - Zeměpis
+                    <em class="objectFilterCounter">(3)</em>
+            </li>
+    </ul>
+    <div class="cleaner"></div>
+</div>
+
+
+<div id="snippet-evaluationGrid-flashes"></div>
+<div class="boxes1">
+            <h3 class="termHeading">1. pololetí 26/27</h3>
+            <p id="noSuchSelector1" style="display:none"><em>Žádná hodnocení</em></p>
+            <div id="shownSelector1" class="evaluation_table spacy-grid cssHack-no-bg">
+            <div id="gridLabel" class="gridLabel infoHeaderFixed">
+                <ul class="unclickable gridLabel table_row  ">
+                    <li class="c1">
+                        <h3 class="grid-label">Předmět a téma</h3>
+                    </li>
+                    <li class="c2">
+                        <h3 class="grid-label">Hodnocení</h3>
+                    </li>
+                    <li class="c3">
+                            <h3 class="grid-label">Vytvořeno</h3>
+                    </li>
+                </ul>
+            </div>
+
+                <div class="cssHack-box">
+                <ul class="anyCourse course11978 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=909260'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11978">EKO - Ekonomika</a>
+                                <span class="link_info">
+                                    EKO - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=909260">
+                                <strong>
+                                    <p>Písemná práce</p>
+                                        <p>Zásobování</p>
+                                </strong>
+                            </a>
+                        </div>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="color:#572c18;font-size:80%" title="Váha: 0.6">2</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel A</b></p>
+                            <p><span class="date-today"title="17.&thinsp;12.&thinsp;2026">Dnes</span></p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=909260">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course12040 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=907976'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=12040">LOG - Logistika v dopravě</a>
+                                <span class="link_info">
+                                    LOG - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=907976">
+                                <strong>
+                                    <p>Písemná práce</p>
+                                        <p>Jeřáby</p>
+                                </strong>
+                            </a>
+                        </div>
+                        <p class="subject"></p>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="color:#572c18;font-size:80%" title="Váha: 0.6">1</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel J</b></p>
+                            <p>Pá 11.&thinsp;12.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=907976">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course12024 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=907816'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=12024">DOP - Doprava</a>
+                                <span class="link_info">
+                                    DOP - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=907816">
+                                <strong>
+                                    <p>Písemná práce</p>
+                                        <p>Rychlostní soustava</p>
+                                </strong>
+                            </a>
+                        </div>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="color:#572c18;font-size:80%" title="Váha: 0.2">1</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel I</b></p>
+                            <p>Pá 11.&thinsp;12.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=907816">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11958 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=907498'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11958">ICT - Informační a komunikační technologie</a>
+                                <span class="link_info">
+                                    ICT - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=907498">
+                                <strong>
+                                    <p>Písemná práce</p>
+                                        <p>Vývojář,  rovnice, seznam</p>
+                                </strong>
+                            </a>
+                        </div>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                                <p><span class="not_evaluated">Nehodnoceno</span></p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel J</b></p>
+                            <p>Čt 10.&thinsp;12.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=907498">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11911 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=907429'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11911">M - Matematika</a>
+                                <span class="link_info">
+                                    M - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=907429">
+                                <strong>
+                                    <p>Písemná práce</p>
+                                        <p>Obsahy a obvody rovinných útvarů</p>
+                                </strong>
+                            </a>
+                        </div>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="color:#572c18;font-size:80%" title="Váha: 0.6">1</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel L</b></p>
+                            <p>St 9.&thinsp;12.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=907429">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11832 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=906856'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11832">AJ - Anglický jazyk</a>
+                                <span class="link_info">
+                                    AJ - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=906856">
+                                <strong>
+                                    <p>Písemná práce</p>
+                                        <p>Culture and entertainment</p>
+                                </strong>
+                            </a>
+                        </div>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="color:#572c18;font-size:80%" title="Váha: 0.6">2</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel M</b></p>
+                            <p>Po 7.&thinsp;12.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=906856">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11975 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=905817'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11975">DOT - Dopravní telematika</a>
+                                <span class="link_info">
+                                    DOT - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=905817">
+                                <strong>
+                                    <p>Písemná práce</p>
+                                        <p>Sdělovací a záznamová technika</p>
+                                </strong>
+                            </a>
+                        </div>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                                <p><span class="not_evaluated">Nehodnoceno</span></p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel J</b></p>
+                            <p>Út 1.&thinsp;12.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=905817">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11446 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=903520'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11446">SZT - Sdělovací a zabezpeč. technika</a>
+                                <span class="link_info">
+                                    SZT - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=903520">
+                                <strong>
+                                    <p>Písemná práce</p>
+                                        <p>Rozdělení informací a prostředky pro podávání informací</p>
+                                </strong>
+                            </a>
+                        </div>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="color:#572c18;font-size:80%" title="Váha: 0.2">1</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel I</b></p>
+                            <p>Ne 22.&thinsp;11.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=903520">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course12024 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=903132'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=12024">DOP - Doprava</a>
+                                <span class="link_info">
+                                    DOP - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=903132">
+                                <strong>
+                                    <p>Písemná práce</p>
+                                        <p>Rozdělení návěstidel a jejich označování</p>
+                                </strong>
+                            </a>
+                        </div>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="color:#572c18;font-size:80%" title="Váha: 0.2">1</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel I</b></p>
+                            <p>Čt 19.&thinsp;11.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=903132">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11905 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=900565'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11905">Z - Zeměpis</a>
+                                <span class="link_info">
+                                    Z - 2.XYZ
+                                </span>
+                            </p>
+                            <div>
+                                Celkové hodnocení
+                            </div>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=900565">
+                                <strong>
+                                        <p>1. čtvrtletí 2026/27</p>
+                                </strong>
+                            </a>
+                        </div>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="font-size:140%;font-weight:bold;color:#ea8400">1</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel B</b></p>
+                            <p>Út 17.&thinsp;11.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=900565">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11905 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=900531'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11905">Z - Zeměpis</a>
+                                <span class="link_info">
+                                    Z - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=900531">
+                                <strong>
+                                    <p>Písemná práce</p>
+                                        <p>Severní Amerika</p>
+                                </strong>
+                            </a>
+                        </div>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="color:#572c18;font-size:80%" title="Váha: 0.6">1</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel B</b></p>
+                            <p>Út 17.&thinsp;11.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=900531">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11883 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=899545'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11883">ZSV - Základy společenských věd</a>
+                                <span class="link_info">
+                                    ZSV - 2.XYZ
+                                </span>
+                            </p>
+                            <div>
+                                Celkové hodnocení
+                            </div>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=899545">
+                                <strong>
+                                        <p>1. čtvrtletí 2026/27</p>
+                                </strong>
+                            </a>
+                        </div>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="font-size:140%;font-weight:bold;color:#ea8400">1</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel K</b></p>
+                            <p>Po 16.&thinsp;11.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=899545">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11911 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=899309'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11911">M - Matematika</a>
+                                <span class="link_info">
+                                    M - 2.XYZ
+                                </span>
+                            </p>
+                            <div>
+                                Celkové hodnocení
+                            </div>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=899309">
+                                <strong>
+                                        <p>1. čtvrtletí 2026/27</p>
+                                </strong>
+                            </a>
+                        </div>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="font-size:140%;font-weight:bold;color:#ea8400">2</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel L</b></p>
+                            <p>Po 16.&thinsp;11.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=899309">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11978 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=898777'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11978">EKO - Ekonomika</a>
+                                <span class="link_info">
+                                    EKO - 2.XYZ
+                                </span>
+                            </p>
+                            <div>
+                                Celkové hodnocení
+                            </div>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=898777">
+                                <strong>
+                                        <p>1. čtvrtletí 2026/27</p>
+                                </strong>
+                            </a>
+                        </div>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="font-size:140%;font-weight:bold;color:#ea8400">2</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel R</b></p>
+                            <p>Po 16.&thinsp;11.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=898777">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11446 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=897082'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11446">SZT - Sdělovací a zabezpeč. technika</a>
+                                <span class="link_info">
+                                    SZT - 2.XYZ
+                                </span>
+                            </p>
+                            <div>
+                                Celkové hodnocení
+                            </div>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=897082">
+                                <strong>
+                                        <p>1. čtvrtletí 2026/27</p>
+                                </strong>
+                            </a>
+                        </div>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="font-size:140%;font-weight:bold;color:#ea8400">2</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel I</b></p>
+                            <p>Ne 15.&thinsp;11.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=897082">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11445 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=897019'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11445">PRE - Přeprava</a>
+                                <span class="link_info">
+                                    PŘE - 2.XYZ
+                                </span>
+                            </p>
+                            <div>
+                                Celkové hodnocení
+                            </div>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=897019">
+                                <strong>
+                                        <p>1. čtvrtletí 2026/27</p>
+                                </strong>
+                            </a>
+                        </div>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="font-size:140%;font-weight:bold;color:#ea8400">1</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel I</b></p>
+                            <p>Ne 15.&thinsp;11.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=897019">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11447 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=897007'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11447">PRX - Praxe</a>
+                                <span class="link_info">
+                                    PRX - 2.XYZ
+                                </span>
+                            </p>
+                            <div>
+                                Celkové hodnocení
+                            </div>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=897007">
+                                <strong>
+                                        <p>1. čtvrtletí 2026/27</p>
+                                </strong>
+                            </a>
+                        </div>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="font-size:140%;font-weight:bold;color:#ea8400">1</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel I</b></p>
+                            <p>Ne 15.&thinsp;11.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=897007">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course12024 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=896931'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=12024">DOP - Doprava</a>
+                                <span class="link_info">
+                                    DOP - 2.XYZ
+                                </span>
+                            </p>
+                            <div>
+                                Celkové hodnocení
+                            </div>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=896931">
+                                <strong>
+                                        <p>1. čtvrtletí 2026/27</p>
+                                </strong>
+                            </a>
+                        </div>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="font-size:140%;font-weight:bold;color:#ea8400">1</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel I</b></p>
+                            <p>Ne 15.&thinsp;11.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=896931">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11791 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=896683'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11791">ČJL - Český jazyk a literatura</a>
+                                <span class="link_info">
+                                    ČJL - 2.XYZ
+                                </span>
+                            </p>
+                            <div>
+                                Celkové hodnocení
+                            </div>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=896683">
+                                <strong>
+                                        <p>1. čtvrtletí 2026/27</p>
+                                </strong>
+                            </a>
+                        </div>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="font-size:140%;font-weight:bold;color:#ea8400">2</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel F</b></p>
+                            <p>Ne 15.&thinsp;11.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=896683">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11791 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=896667'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11791">ČJL - Český jazyk a literatura</a>
+                                <span class="link_info">
+                                    ČJL - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=896667">
+                                <strong>
+                                    <p>Aktivita v hodině</p>
+                                        <p>Práce v hodinách</p>
+                                </strong>
+                            </a>
+                        </div>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="color:#572c18;font-size:80%" title="Váha: 0.1">1</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel F</b></p>
+                            <p>Ne 15.&thinsp;11.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=896667">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course12040 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=896172'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=12040">LOG - Logistika v dopravě</a>
+                                <span class="link_info">
+                                    LOG - 2.XYZ
+                                </span>
+                            </p>
+                            <div>
+                                Celkové hodnocení
+                            </div>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=896172">
+                                <strong>
+                                        <p>1. čtvrtletí 2026/27</p>
+                                </strong>
+                            </a>
+                        </div>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="font-size:140%;font-weight:bold;color:#ea8400">1</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel J</b></p>
+                            <p>Pá 13.&thinsp;11.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=896172">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course12040 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=896154'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=12040">LOG - Logistika v dopravě</a>
+                                <span class="link_info">
+                                    LOG - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=896154">
+                                <strong>
+                                    <p>Aktivita v hodině</p>
+                                        <p>Jeřáby</p>
+                                </strong>
+                            </a>
+                        </div>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="color:#572c18;font-size:80%" title="Váha: 0.1">1</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel J</b></p>
+                            <p>Pá 13.&thinsp;11.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=896154">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11896 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=896063'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11896">F - Fyzika</a>
+                                <span class="link_info">
+                                    F - 2.XYZ
+                                </span>
+                            </p>
+                            <div>
+                                Celkové hodnocení
+                            </div>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=896063">
+                                <strong>
+                                        <p>1. čtvrtletí 2026/27</p>
+                                </strong>
+                            </a>
+                        </div>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="font-size:140%;font-weight:bold;color:#ea8400">1</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel Q</b></p>
+                            <p>Pá 13.&thinsp;11.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=896063">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11958 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=895623'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11958">ICT - Informační a komunikační technologie</a>
+                                <span class="link_info">
+                                    ICT - 2.XYZ
+                                </span>
+                            </p>
+                            <div>
+                                Celkové hodnocení
+                            </div>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=895623">
+                                <strong>
+                                        <p>1. čtvrtletí 2026/27</p>
+                                </strong>
+                            </a>
+                        </div>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="font-size:140%;font-weight:bold;color:#ea8400">1</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel J</b></p>
+                            <p>Pá 13.&thinsp;11.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=895623">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11975 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=895555'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11975">DOT - Dopravní telematika</a>
+                                <span class="link_info">
+                                    DOT - 2.XYZ
+                                </span>
+                            </p>
+                            <div>
+                                Celkové hodnocení
+                            </div>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=895555">
+                                <strong>
+                                        <p>1. čtvrtletí 2026/27</p>
+                                </strong>
+                            </a>
+                        </div>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="font-size:140%;font-weight:bold;color:#ea8400">1</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel J</b></p>
+                            <p>Pá 13.&thinsp;11.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=895555">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11978 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=895171'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11978">EKO - Ekonomika</a>
+                                <span class="link_info">
+                                    EKO - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=895171">
+                                <strong>
+                                    <p>Aktivita v hodině</p>
+                                        <p>Kahoot</p>
+                                </strong>
+                            </a>
+                        </div>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="color:#572c18;font-size:80%" title="Váha: 0.05">1</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel R</b></p>
+                            <p>Pá 13.&thinsp;11.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=895171">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11832 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=895135'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11832">AJ - Anglický jazyk</a>
+                                <span class="link_info">
+                                    AJ - 2.XYZ
+                                </span>
+                            </p>
+                            <div>
+                                Celkové hodnocení
+                            </div>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=895135">
+                                <strong>
+                                        <p>1. čtvrtletí 2026/27</p>
+                                </strong>
+                            </a>
+                        </div>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="font-size:140%;font-weight:bold;color:#ea8400">1</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel M</b></p>
+                            <p>Pá 13.&thinsp;11.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=895135">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11445 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=895000'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11445">PRE - Přeprava</a>
+                                <span class="link_info">
+                                    PŘE - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=895000">
+                                <strong>
+                                    <p>Písemná práce</p>
+                                        <p>Železniční vozy</p>
+                                </strong>
+                            </a>
+                        </div>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="color:#572c18;font-size:80%" title="Váha: 0.2">1/2</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel I</b></p>
+                            <p>Pá 13.&thinsp;11.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=895000">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11863 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=894875'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11863">NJ - Německý jazyk</a>
+                                <span class="link_info">
+                                    NJ - 2.XYZ
+                                </span>
+                            </p>
+                            <div>
+                                Celkové hodnocení
+                            </div>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=894875">
+                                <strong>
+                                        <p>1. čtvrtletí 2026/27</p>
+                                </strong>
+                            </a>
+                        </div>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="font-size:140%;font-weight:bold;color:#ea8400">1</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel N</b></p>
+                            <p>Čt 12.&thinsp;11.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=894875">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11834 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=894207'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11834">AJ - Anglický jazyk</a>
+                                <span class="link_info">
+                                    AJ - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=894207">
+                                <strong>
+                                    <p>Velká písemná práce</p>
+                                        <p>Introduction</p>
+                                </strong>
+                            </a>
+                        </div>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span title="Váha: 1">1</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel G Učitel H</b></p>
+                            <p>Čt 12.&thinsp;11.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=894207">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11863 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=893926'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11863">NJ - Německý jazyk</a>
+                                <span class="link_info">
+                                    NJ - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=893926">
+                                <strong>
+                                    <p>Velká písemná práce</p>
+                                        <p>opakování</p>
+                                </strong>
+                            </a>
+                        </div>
+                        <p class="subject"></p>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span title="Váha: 1">1</span></span>
+                            </p>
+                        <em>dopsáno 11.11.</em>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel N</b></p>
+                            <p>St 11.&thinsp;11.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=893926">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11911 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=893308'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11911">M - Matematika</a>
+                                <span class="link_info">
+                                    M - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=893308">
+                                <strong>
+                                    <p>Velká písemná práce</p>
+                                        <p>Kvadratické útvary - didaktický test</p>
+                                </strong>
+                            </a>
+                        </div>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="color:#572c18;font-size:80%" title="Váha: 0.8">3</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel L</b></p>
+                            <p>Út 10.&thinsp;11.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=893308">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11832 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=891816'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11832">AJ - Anglický jazyk</a>
+                                <span class="link_info">
+                                    AJ - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=891816">
+                                <strong>
+                                    <p>Samostatná práce</p>
+                                        <p>housing and living (short revision)</p>
+                                </strong>
+                            </a>
+                        </div>
+                        <p class="subject"></p>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="color:#572c18;font-size:80%" title="Váha: 0.4">1</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel M</b></p>
+                            <p>So 7.&thinsp;11.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=891816">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11832 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=891815'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11832">AJ - Anglický jazyk</a>
+                                <span class="link_info">
+                                    AJ - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=891815">
+                                <strong>
+                                    <p>Písemná práce</p>
+                                        <p>Comparative supertlative</p>
+                                </strong>
+                            </a>
+                        </div>
+                        <p class="subject"></p>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="color:#572c18;font-size:80%" title="Váha: 0.6">1</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel M</b></p>
+                            <p>So 7.&thinsp;11.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=891815">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course12024 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=891119'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=12024">DOP - Doprava</a>
+                                <span class="link_info">
+                                    DOP - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=891119">
+                                <strong>
+                                    <p>Písemná práce</p>
+                                        <p>Vzdálenost mezi návěstidly</p>
+                                </strong>
+                            </a>
+                        </div>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="color:#572c18;font-size:80%" title="Váha: 0.2">1</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel I</b></p>
+                            <p>Čt 5.&thinsp;11.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=891119">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11911 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=891094'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11911">M - Matematika</a>
+                                <span class="link_info">
+                                    M - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=891094">
+                                <strong>
+                                    <p>Písemná práce</p>
+                                        <p>Vietovy vzorce, rozklad na součin</p>
+                                </strong>
+                            </a>
+                        </div>
+                        <p class="subject"></p>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="color:#572c18;font-size:80%" title="Váha: 0.5">1</span></span>
+                            </p>
+                        <em>Dopisování</em>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel L</b></p>
+                            <p>St 4.&thinsp;11.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=891094">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11911 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=891093'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11911">M - Matematika</a>
+                                <span class="link_info">
+                                    M - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=891093">
+                                <strong>
+                                    <p>Písemná práce</p>
+                                        <p>Kvadratické rovnice</p>
+                                </strong>
+                            </a>
+                        </div>
+                        <p class="subject"></p>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="color:#572c18;font-size:80%" title="Váha: 0.5">1</span></span>
+                            </p>
+                        <em>Dopsání</em>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel L</b></p>
+                            <p>St 4.&thinsp;11.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=891093">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11791 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=889838'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11791">ČJL - Český jazyk a literatura</a>
+                                <span class="link_info">
+                                    ČJL - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=889838">
+                                <strong>
+                                    <p>Samostatná práce</p>
+                                        <p>Doplňování písmen</p>
+                                </strong>
+                            </a>
+                        </div>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="color:#572c18;font-size:80%" title="Váha: 0.4">1</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel F</b></p>
+                            <p>Po 2.&thinsp;11.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=889838">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11447 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=889700'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11447">PRX - Praxe</a>
+                                <span class="link_info">
+                                    PRX - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=889700">
+                                <strong>
+                                    <p>Samostatná práce</p>
+                                        <p>Praxe 19.10.2026</p>
+                                </strong>
+                            </a>
+                        </div>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="color:#572c18;font-size:80%" title="Váha: 0.2">1</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel I</b></p>
+                            <p>St 28.&thinsp;10.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=889700">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11447 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=889690'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11447">PRX - Praxe</a>
+                                <span class="link_info">
+                                    PRX - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=889690">
+                                <strong>
+                                    <p>Samostatná práce</p>
+                                        <p>Praxe 5.10.2026</p>
+                                </strong>
+                            </a>
+                        </div>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="color:#572c18;font-size:80%" title="Váha: 0.2">1</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel I</b></p>
+                            <p>St 28.&thinsp;10.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=889690">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11911 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=889521'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11911">M - Matematika</a>
+                                <span class="link_info">
+                                    M - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=889521">
+                                <strong>
+                                    <p>Písemná práce</p>
+                                        <p>Kvadratické nerovnice</p>
+                                </strong>
+                            </a>
+                        </div>
+                        <p class="subject"></p>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="color:#572c18;font-size:80%" title="Váha: 0.5">1</span></span>
+                            </p>
+                        <em>Oprava</em>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel L</b></p>
+                            <p>So 24.&thinsp;10.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=889521">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11883 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=889440'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11883">ZSV - Základy společenských věd</a>
+                                <span class="link_info">
+                                    ZSV - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=889440">
+                                <strong>
+                                    <p>Velká písemná práce</p>
+                                        <p>OSN+UNICEF</p>
+                                </strong>
+                            </a>
+                        </div>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="color:#572c18;font-size:80%" title="Váha: 0.8">1</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel K</b></p>
+                            <p>So 24.&thinsp;10.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=889440">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11896 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=889115'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11896">F - Fyzika</a>
+                                <span class="link_info">
+                                    F - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=889115">
+                                <strong>
+                                    <p>Písemná práce</p>
+                                        <p>Mechanické kmitání, vlnění - frekvence, perioda</p>
+                                </strong>
+                            </a>
+                        </div>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="color:#572c18;font-size:80%" title="Váha: 0.6">1</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel Q</b></p>
+                            <p>Pá 23.&thinsp;10.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=889115">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11446 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=888502'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11446">SZT - Sdělovací a zabezpeč. technika</a>
+                                <span class="link_info">
+                                    SZT - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=888502">
+                                <strong>
+                                    <p>Písemná práce</p>
+                                        <p>Telefonní zařízení</p>
+                                </strong>
+                            </a>
+                        </div>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="color:#572c18;font-size:80%" title="Váha: 0.2">1/2</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel I</b></p>
+                            <p>St 21.&thinsp;10.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=888502">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11958 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=888435'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11958">ICT - Informační a komunikační technologie</a>
+                                <span class="link_info">
+                                    ICT - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=888435">
+                                <strong>
+                                    <p>Písemná práce</p>
+                                        <p>Word styly + tabulátory</p>
+                                </strong>
+                            </a>
+                        </div>
+                        <p class="subject"></p>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="color:#572c18;font-size:80%" title="Váha: 0.6">1</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel J</b></p>
+                            <p>St 21.&thinsp;10.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=888435">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11905 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=887603'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11905">Z - Zeměpis</a>
+                                <span class="link_info">
+                                    Z - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=887603">
+                                <strong>
+                                    <p>Písemná práce</p>
+                                        <p>Politická mapa světa</p>
+                                </strong>
+                            </a>
+                        </div>
+                        <p class="subject"></p>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="color:#572c18;font-size:80%" title="Váha: 0.6">1</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel B</b></p>
+                            <p>Po 19.&thinsp;10.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=887603">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11791 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=887202'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11791">ČJL - Český jazyk a literatura</a>
+                                <span class="link_info">
+                                    ČJL - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=887202">
+                                <strong>
+                                    <p>Písemná práce</p>
+                                        <p>Klasicismus, osvícenství, preromantismus</p>
+                                </strong>
+                            </a>
+                        </div>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="color:#572c18;font-size:80%" title="Váha: 0.4">2/3</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel F</b></p>
+                            <p>Ne 18.&thinsp;10.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=887202">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11445 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=886367'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11445">PRE - Přeprava</a>
+                                <span class="link_info">
+                                    PŘE - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=886367">
+                                <strong>
+                                    <p>Písemná práce</p>
+                                        <p>Značení států</p>
+                                </strong>
+                            </a>
+                        </div>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="color:#572c18;font-size:80%" title="Váha: 0.2">1</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel I</b></p>
+                            <p>Čt 15.&thinsp;10.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=886367">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course12040 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=884979'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=12040">LOG - Logistika v dopravě</a>
+                                <span class="link_info">
+                                    LOG - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=884979">
+                                <strong>
+                                    <p>Písemná práce</p>
+                                        <p>RFID v logistice</p>
+                                </strong>
+                            </a>
+                        </div>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="color:#572c18;font-size:80%" title="Váha: 0.8">1</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel J</b></p>
+                            <p>Po 12.&thinsp;10.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=884979">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11832 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=884658'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11832">AJ - Anglický jazyk</a>
+                                <span class="link_info">
+                                    AJ - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=884658">
+                                <strong>
+                                    <p>Velká písemná práce</p>
+                                        <p>ÚZ</p>
+                                </strong>
+                            </a>
+                        </div>
+                        <p class="subject"></p>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span title="Váha: 1">1</span></span>
+                            </p>
+                        <em>the housing and living</em>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel M</b></p>
+                            <p>Pá 9.&thinsp;10.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=884658">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11446 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=884420'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11446">SZT - Sdělovací a zabezpeč. technika</a>
+                                <span class="link_info">
+                                    SZT - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=884420">
+                                <strong>
+                                    <p>Písemná práce</p>
+                                        <p>Historie a pojem informace</p>
+                                </strong>
+                            </a>
+                        </div>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="color:#572c18;font-size:80%" title="Váha: 0.2">2/3</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel I</b></p>
+                            <p>Čt 8.&thinsp;10.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=884420">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11832 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=884134'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11832">AJ - Anglický jazyk</a>
+                                <span class="link_info">
+                                    AJ - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=884134">
+                                <strong>
+                                    <p>Písemná práce</p>
+                                        <p>Housing and living (different types of housing UKvsUSA; my dream house), vocabulary</p>
+                                </strong>
+                            </a>
+                        </div>
+                        <p class="subject"></p>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="color:#572c18;font-size:80%" title="Váha: 0.6">1</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel M</b></p>
+                            <p>Čt 8.&thinsp;10.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=884134">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11832 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=884133'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11832">AJ - Anglický jazyk</a>
+                                <span class="link_info">
+                                    AJ - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=884133">
+                                <strong>
+                                    <p>Písemná práce</p>
+                                        <p>My dream house</p>
+                                </strong>
+                            </a>
+                        </div>
+                        <p class="subject"></p>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="color:#572c18;font-size:80%" title="Váha: 0.6">1</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel M</b></p>
+                            <p>Čt 8.&thinsp;10.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=884133">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11978 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=883901'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11978">EKO - Ekonomika</a>
+                                <span class="link_info">
+                                    EKO - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=883901">
+                                <strong>
+                                    <p>Písemná práce</p>
+                                        <p>vyplnění faktury</p>
+                                </strong>
+                            </a>
+                        </div>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="color:#572c18;font-size:80%" title="Váha: 0.5">1</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel R</b></p>
+                            <p>St 7.&thinsp;10.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=883901">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course12040 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=883260'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=12040">LOG - Logistika v dopravě</a>
+                                <span class="link_info">
+                                    LOG - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=883260">
+                                <strong>
+                                    <p>Aktivita v hodině</p>
+                                        <p>Blooket rfid</p>
+                                </strong>
+                            </a>
+                        </div>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="color:#572c18;font-size:80%" title="Váha: 0.1">1</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel J</b></p>
+                            <p>Út 6.&thinsp;10.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=883260">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course12024 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=882550'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=12024">DOP - Doprava</a>
+                                <span class="link_info">
+                                    DOP - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=882550">
+                                <strong>
+                                    <p>Písemná práce</p>
+                                        <p>Základní pojmy</p>
+                                </strong>
+                            </a>
+                        </div>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="color:#572c18;font-size:80%" title="Váha: 0.2">1</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel I</b></p>
+                            <p>Ne 4.&thinsp;10.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=882550">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11832 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=881643'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11832">AJ - Anglický jazyk</a>
+                                <span class="link_info">
+                                    AJ - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=881643">
+                                <strong>
+                                    <p>Velká písemná práce</p>
+                                        <p>Introductions</p>
+                                </strong>
+                            </a>
+                        </div>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span title="Váha: 1">1</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel G Učitel H</b></p>
+                            <p>Čt 1.&thinsp;10.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=881643">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11445 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=881091'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11445">PRE - Přeprava</a>
+                                <span class="link_info">
+                                    PŘE - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=881091">
+                                <strong>
+                                    <p>Zkoušení</p>
+                                        <p>jízdenky</p>
+                                </strong>
+                            </a>
+                        </div>
+                        <p class="subject"></p>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="color:#572c18;font-size:80%" title="Váha: 0.2">1</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel C</b></p>
+                            <p>Út 29.&thinsp;9.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=881091">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11447 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=880903'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11447">PRX - Praxe</a>
+                                <span class="link_info">
+                                    PRX - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=880903">
+                                <strong>
+                                    <p>Samostatná práce</p>
+                                        <p>Praxe 21.9.2026</p>
+                                </strong>
+                            </a>
+                        </div>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                                <p><span class="not_evaluated">Nehodnoceno</span></p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel I</b></p>
+                            <p>Po 28.&thinsp;9.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=880903">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11447 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=880893'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11447">PRX - Praxe</a>
+                                <span class="link_info">
+                                    PRX - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=880893">
+                                <strong>
+                                    <p>Samostatná práce</p>
+                                        <p>Praxe 7.9.2026</p>
+                                </strong>
+                            </a>
+                        </div>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="color:#572c18;font-size:80%" title="Váha: 0.2">1/2</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel I</b></p>
+                            <p>Po 28.&thinsp;9.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=880893">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11978 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=880475'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11978">EKO - Ekonomika</a>
+                                <span class="link_info">
+                                    EKO - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=880475">
+                                <strong>
+                                    <p>Písemná práce</p>
+                                        <p>Daňová soustava ČR</p>
+                                </strong>
+                            </a>
+                        </div>
+                        <p class="subject"></p>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="color:#572c18;font-size:80%" title="Váha: 0.5">3</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel R</b></p>
+                            <p>Čt 24.&thinsp;9.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=880475">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11445 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=878844'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11445">PRE - Přeprava</a>
+                                <span class="link_info">
+                                    PŘE - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=878844">
+                                <strong>
+                                    <p>Písemná práce</p>
+                                        <p>Rozdělení nákladní přepravy, základní pojmy</p>
+                                </strong>
+                            </a>
+                        </div>
+                        <p class="subject"></p>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="color:#572c18;font-size:80%" title="Váha: 0.2">2</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel I</b></p>
+                            <p>Čt 17.&thinsp;9.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=878844">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11791 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=878414'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11791">ČJL - Český jazyk a literatura</a>
+                                <span class="link_info">
+                                    ČJL - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=878414">
+                                <strong>
+                                    <p>Aktivita v hodině</p>
+                                        <p>Práce v hodině</p>
+                                </strong>
+                            </a>
+                        </div>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="color:#572c18;font-size:80%" title="Váha: 0.1">1</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel F</b></p>
+                            <p>St 16.&thinsp;9.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=878414">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11975 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=877995'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11975">DOT - Dopravní telematika</a>
+                                <span class="link_info">
+                                    DOT - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=877995">
+                                <strong>
+                                    <p>Aktivita v hodině</p>
+                                        <p>Opakování 1.ročníku</p>
+                                </strong>
+                            </a>
+                        </div>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="color:#572c18;font-size:80%" title="Váha: 0.2">1</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel J</b></p>
+                            <p>Pá 11.&thinsp;9.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=877995">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course12040 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=877477'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=12040">LOG - Logistika v dopravě</a>
+                                <span class="link_info">
+                                    LOG - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=877477">
+                                <strong>
+                                    <p>Aktivita v hodině</p>
+                                        <p>Opakování 1.ročník Automatická identifikace</p>
+                                </strong>
+                            </a>
+                        </div>
+                        <p class="subject"></p>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="color:#572c18;font-size:80%" title="Váha: 0.1">1</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel J</b></p>
+                            <p>Pá 4.&thinsp;9.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=877477">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+                <div class="cssHack-box">
+                <ul class="anyCourse course11791 table_row  " onclick="window.location.href = '/evaluation/detail?evaluationId=877435'">
+                    <li class="c1">
+                        <h3 class="responsive-label">Předmět a téma</h3>
+
+                            
+                            <p>
+                                <a href="/courses/detail?courseId=11791">ČJL - Český jazyk a literatura</a>
+                                <span class="link_info">
+                                    ČJL - 2.XYZ
+                                </span>
+                            </p>
+                        <div class="bold">
+                            <a  href="/evaluation/detail?evaluationId=877435">
+                                <strong>
+                                    <p>Aktivita v hodině</p>
+                                        <p>Práce v hodině</p>
+                                </strong>
+                            </a>
+                        </div>
+                    </li>
+                    <li class="c2">
+                        <h3 class="responsive-label">Hodnocení</h3>
+                            <p>
+                                <span class="evaluation"><span style="color:#572c18;font-size:80%" title="Váha: 0.05">1</span></span>
+                            </p>
+                    </li>
+                    <li class="c3">
+                        <h3 class="responsive-label">Vytvořeno</h3>
+                        <div class="smaller">
+                            <p><b>Učitel F</b></p>
+                            <p>Čt 3.&thinsp;9.&thinsp;2026</p>
+                        </div>
+                            <div><a class="out_link" href="/messages/reply?kind=datatemplate.evaluation&amp;oid=877435">Reagovat</a></div>
+
+                    </li>
+                </ul>
+                    </div>
+        </div>
+	<div class="cleaner"></div></div>
+
+
+
+            </section>
+            <div class="cleaner">&nbsp;</div>
+        </div>
+    </div>
+                        </div>
+                    </div>
+</div>
+                <div class="new" id="footer">
+    <div class="edookit-link-container">
+
+
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="15" height="15"
+     viewBox="0 0 15 15">
+	<defs>
+		<path id="a" d="M0 15h14.091V0H0v15z"/>
+	</defs>
+	<g fill="none" fill-rule="evenodd">
+		<mask id="b" fill="#fff">
+			<use xlink:href="#a"/>
+		</mask>
+		<path fill="#8A8D95"
+		      d="M11.997 13.649h-.09c-.435.477-1.481 1.012-2.31 1.286l.011.044c1.454-.146 2.975-.112 3.878.021l.018-.044c-.577-.351-1.177-.845-1.507-1.307M8.664 4.855c-.694.715-1.08 1.866-1.205 2.761-.559-.71-1.473-1.508-2.433-1.776-.99-.274-2.383.431-2.51 1.425.327.268 1.42.53 2.249.262.525-.171.791-.568 1.115-.892.555.475 1.169 1.03 1.876 2.075.083-1.258.332-2.047.57-2.738.443.115.874.324 1.414.206.85-.187 1.662-.964 1.81-1.362-.612-.792-2.171-.699-2.886.039m3.574 1.886c-.185.385-.683 1.005-1.024 1.33-.517.49-1.889 1.397-3.16 1.741-1.27.344-2.91.255-3.605.093-.46-.109-1.201-.392-1.556-.63-1.11-.746-1.734-2.593-1.473-4.114.104-.61.505-1.336.93-1.764.754-.759 2.147-1.068 3.07-.883.2.04.715.217.715.217s.356-.412.509-.549c.703-.626 2.062-1.062 3.094-.787.583.155 1.296.579 1.695 1.053.992 1.181 1.388 3.09.805 4.293m1.226 2.084c.005-.056.358-1.771.356-2.435-.008-1.577.017-3.06-.987-4.295C11.512.468 9.137-.61 5.498.378 1.858 1.365.352 3.493.032 5.564c-.241 1.573.95 3.205.958 3.261a1.78 1.78 0 0 0 .732 3.085l.01.041c.053.123 1.325 2.822 5.494 2.822 4.168 0 5.44-2.7 5.494-2.822l.009-.041a1.78 1.78 0 0 0 .735-3.085M2.544 13.65h-.09c-.328.462-.93.956-1.507 1.307L.966 15c.903-.133 2.424-.167 3.877-.021l.013-.044c-.83-.274-1.875-.809-2.311-1.286"
+		      mask="url(#b)"/>
+	</g>
+</svg>
+        <span>Made with <span class="heart">&hearts;</span> by             <a href="https://www.edookit.com" target="_blank" class="edookit-link"
+               title="Web __getSystemNameu"><!--
+            -->Edookit<!--
+        --></a>
+ © 2026</span>
+
+        <a href="https://edookit.com/rodicovsky-portal" target="_blank" class="margin">
+            Průvodce rodičovským portálem
+        </a>
+
+        <a title="Napsat týmu Edookit" href="/messages/tech-support" class="margin">
+            Napsat týmu Edookit
+        </a>
+    </div>
+                </div>
+            </div>
+        </div>
+
+        <a href="#" id="scroll-to-top" class="new" style="display: none;" onclick="
+            this.style.display = 'none';
+            document.getElementById('menu-scroll-container').style.position = 'relative';
+            document.getElementById('menu-scroll-container').style.bottom = 'initial';
+        "></a>
+
+
+<div id="snippet--gridControl">            <script>
+                var isUserAuthorizedForNotifications = true;
+                var isUserSuperAdmin = false;
+                var uuIdentity = "0000-0000-1";
+                var allowPwa = true;
+                var allowNotifications = true;
+                var portalPath = "https://skola.edookit.net";
+            </script>
+            <script type="text/javascript" src="/js/edookit-push-registration-cache.js?v=2"></script>
+            <script>
+
+                if(allowPwa) {
+                    async function initializeApp() {
+                        if ('serviceWorker' in navigator) {
+                            await navigator.serviceWorker.register('/service-worker.js')
+                                .then(function (registration) {
+                                    console.log('Service Worker registration succeeded.');
+                                }).catch(function (error) {
+                                    console.error('Service Worker registration failed:', error);
+                                });
+                        }
+
+                        if (allowNotifications) {
+                            // Firebase configuration
+                            const firebaseConfig = {
+                                apiKey: "REDACTED-API-KEY",
+                                authDomain: "edookit-test-64081.firebaseapp.com",
+                                databaseURL: "https://edookit-test-64081-default-rtdb.europe-west1.firebasedatabase.app",
+                                projectId: "edookit-test-64081",
+                                storageBucket: "edookit-test-64081.appspot.com",
+                                messagingSenderId: "657722074006",
+                                appId: "1:657722074006:web:11718b6de0f073ca5ab3b7",
+                                measurementId: "G-L3GJR0G5MP"
+                            };
+
+                            // Initialize Firebase
+                            const app = firebase.initializeApp(firebaseConfig);
+                            console.log('Firebase initialized');
+
+                            // Initialize Firebase Messaging
+                            const messagingService = firebase.messaging(app);
+
+                            // Listen for messages when the app is in the foreground
+                            messagingService.onMessage(function (payload) {
+                                console.log('Message received. ', payload);
+                                // Your message handling
+                            });
+
+                            // Request notification permission if the user is authorized (superadmin: on demand only)
+                            if (isUserAuthorizedForNotifications) {
+                                if (isUserSuperAdmin) {
+                                    await registerPushTokenIfPermissionGranted();
+                                } else {
+                                    await requestNotificationPermission();
+                                }
+                            }
+
+                            if (allowNotifications && isUserAuthorizedForNotifications) {
+                                attachPortalPushResyncWhenUserReturnsFromOsSettings();
+                            }
+                        }
+                    }
+
+                    async function registerPushTokenIfPermissionGranted() {
+                        if (!allowNotifications || !isUserAuthorizedForNotifications) {
+                            return;
+                        }
+                        if (typeof Notification === 'undefined' || Notification.permission !== 'granted') {
+                            return;
+                        }
+                        try {
+                            if (typeof firebase === 'undefined' || !firebase.apps || !firebase.apps.length) {
+                                return;
+                            }
+                            const messagingService = firebase.messaging(firebase.app());
+                            const edookitVapidKey = 'BL0pKQ1ndnClIJKAAAQmeF8u7oG-1ZD9eqQtLTH-I55FtonotSgWcNbi-mT2GL7HhCdmVlGXMcOxCEPvhx31QRU';
+                            const registerPushUrl = portalPath + "/api/notification/v1/register";
+                            var epcPush = window.EdookitPushRegistrationCache;
+                            if (epcPush && epcPush.ensurePushRegisteredWithBackend) {
+                                await epcPush.ensurePushRegisteredWithBackend(
+                                    messagingService,
+                                    uuIdentity,
+                                    registerPushUrl,
+                                    edookitVapidKey
+                                );
+                                epcPush.attachFirebaseTokenRefreshHandler(
+                                    messagingService,
+                                    uuIdentity,
+                                    registerPushUrl,
+                                    edookitVapidKey
+                                );
+                            }
+                        } catch (err) {
+                            console.error('An error occurred while retrieving token or sending data to server.', err);
+                        }
+                    }
+
+                    async function requestNotificationPermission() {
+                        try {
+                            const permission = await Notification.requestPermission();
+                            if (permission === 'granted') {
+                                console.log('Notification permission granted.');
+                                await registerPushTokenIfPermissionGranted();
+                            } else {
+                                console.log('Notification permission was not granted.');
+                            }
+                        } catch (err) {
+                            console.error('An error occurred while retrieving token or sending data to server.', err);
+                        }
+                    }
+
+                    function attachPortalPushResyncWhenUserReturnsFromOsSettings() {
+                        var debounceTimer = null;
+                        function onPossiblePermissionChange() {
+                            if (document.visibilityState !== 'visible') {
+                                return;
+                            }
+                            clearTimeout(debounceTimer);
+                            debounceTimer = setTimeout(function () {
+                                registerPushTokenIfPermissionGranted();
+                            }, 400);
+                        }
+                        document.addEventListener('visibilitychange', onPossiblePermissionChange);
+                        window.addEventListener('pageshow', onPossiblePermissionChange);
+                    }
+
+                    initializeApp().catch(console.error);
+                }
+                </script>
+                <script>
+                function matchWithoutFirstElement(params, data) {
+                    if ($.trim(params.term) === '') {
+                        return data;
+                    }
+
+                    if (typeof data.text === 'undefined') {
+                        return null;
+                    }
+
+                    if (data.element && data.element.index === 0) {
+                        return null;
+                    }
+
+                    if (data.text.toLowerCase().indexOf(params.term.toLowerCase()) > -1) {
+                        return $.extend({}, data, true);
+                    }
+
+                    return null;
+                }
+
+                $(function () {
+                    const defaultSelectBoxDefinition = {'language': "cs" };
+                    const customMatcherSelectBoxDefinition = {
+                        ...defaultSelectBoxDefinition,
+                        matcher: matchWithoutFirstElement
+                    };
+
+                    if (document.querySelectorAll('select.custom-select')) {
+                        $('select.custom-select').select2(defaultSelectBoxDefinition);
+                    }
+
+                    if (Edoo.select2 && typeof Edoo.select2.initSearchBarAjax === 'function') {
+                        Edoo.select2.initSearchBarAjax(customMatcherSelectBoxDefinition);
+                    }
+
+                    EdooAutoTranslate.init({
+                        enabled: false,
+                        lang: "cs",
+                        text: '"Přeložit pomocí Google"',
+                        error: '"Omlouváme se, text se nepodařilo přeložit."',
+                        revert: '"Zobrazit originál"'
+                    });
+                });
+                Edoo.gridControl.init();
+
+                // check browser time
+                var m = document.getElementsByName('edoo-time');
+                if (m && m.length > 0) {
+                    var edootime = 1 * document.getElementsByName('edoo-time')[0].getAttribute('content');
+                    var now = new Date();
+                    var diff = Math.floor(Math.abs(edootime - now) / 1000 / 60);
+
+                    // the diff must be less than 5 minutes
+                    var isWrong = diff > 5;
+                    var skipTimeCheck = document.cookie.indexOf('EDOO_SKIP_TIME_CHECK') >= 0;
+                    if (isWrong && !skipTimeCheck) {
+                        // save cookie till midnight
+                        var midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
+                        var expires = "; expires=" + midnight.toGMTString();
+
+                        document.cookie = "EDOO_SKIP_TIME_CHECK=1" + expires + "; path=/";
+                        alert("The time settings of your operating system is probably wrong." + '\n\n' +
+                                "Edookit may not work properly." + '\n\n' +
+                                "Time difference between server time and your local time is" + ' ' + diff + ' ' +  "minutes.");
+                    }
+                }
+                addStopPropagation();
+            </script>
+            <script>
+                Edoo.gridControl.load(
+                    function (diff) {
+                        return "The time settings of your operating system is probably wrong." + '\n\n' +
+                            "Edookit may not work properly." + '\n\n' +
+                            "Time difference between server time and your local time is" + ' ' + diff + ' ' + "minutes.";
+                    }
+                );
+            </script>
+</div>
+
+        
+         <script src="/js/External/netteForms.min.js?v=1711334122" onerror="throw this"></script>
+         <script src="/js/after-load.js?v=1711334122" onerror="throw this"></script>
+         <script src="/js/compatibility.js?v=1711334122" onerror="throw this"></script>
+         <script src="/js/pdf.js?v=1711334122" onerror="throw this"></script>
+         <script src="/js/External/Edoo.Last.js?v=1711334122" onerror="throw this"></script>
+
+
+        <script>
+            $(function () {
+                Edoo.notification.hideLoadingNotification();
+            });
+
+            let lastReloadAttempt = Date.now();
+
+            document.addEventListener('keydown', function(e) {
+                if (isRefresh(e)) {
+                    const now = Date.now();
+                    if (now < lastReloadAttempt + 5000) {
+                        e.preventDefault();
+                        Edoo.notification.hideLoadingNotification();
+                    }
+                    lastReloadAttempt = now;
+                }
+            });
+
+            function isRefresh(e) {
+                return (
+                    'F5' === e.key || //F5
+                    (e.ctrlKey && (e.key === 'r' || e.key === 'R')) || //Ctrl + R: Windows/Linux refresh
+                    (e.metaKey && (e.key === 'r' || e.key === 'R')) || //Cmd + R: MacOS Refresh
+                    (e.metaKey && e.shiftKey && (e.key === 'r' || e.key === 'R')) || //Ctrl + Shitf + R: Windows/Linux hard refresh
+                    (e.metaKey && e.shiftKey && (e.key === 'r' || e.key === 'R')) //Cmd + Shift + R: Windows/Linux refresh
+                );
+            }
+        </script>
+
+        <span style="display:none" id="app-initialization-error"
+              data-text="Při inicializace aplikace došlo k neočekávané chybě. Zkuste promazat mezipaměť prohlížeče, případně restartujte prohlížeč. Pokud nedojde k odstranění problému volejte Plus4U Service Desk: (+420) 221 400 421. Omlouváme se za případné problémy. Chyba:">
+        </span>
+    </body>
+</html>
