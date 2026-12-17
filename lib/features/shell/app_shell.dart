@@ -1,0 +1,111 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'fallback_page.dart';
+import 'more_screen.dart';
+import 'native_routes.dart';
+
+class _Tab {
+  const _Tab(this.label, this.icon, this.selectedIcon, this.path);
+  final String label;
+  final IconData icon;
+  final IconData selectedIcon;
+  final String? path; // null = Více
+}
+
+const _tabs = [
+  _Tab('Přehled', Icons.dashboard_outlined, Icons.dashboard, '/'),
+  _Tab('Rozvrh', Icons.calendar_view_week_outlined, Icons.calendar_view_week,
+      '/timetable/'),
+  _Tab('Hodnocení', Icons.grade_outlined, Icons.grade, '/evaluation/'),
+  _Tab('Schránka', Icons.inbox_outlined, Icons.inbox, '/overview/updates'),
+  _Tab('Více', Icons.menu, Icons.menu_open, null),
+];
+
+/// Hlavní kostra: spodní lišta s 5 záložkami. Záložky se vytvoří až při
+/// první návštěvě a pak zůstávají naživu (IndexedStack) – přepnutí je okamžité.
+class AppShell extends StatefulWidget {
+  const AppShell({super.key});
+
+  @override
+  State<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends State<AppShell> {
+  int _index = 0;
+  final _visited = <int>{0};
+  final _navKeys = List.generate(_tabs.length, (_) => GlobalKey<NavigatorState>());
+
+  Widget _page(int i) {
+    final t = _tabs[i];
+    if (t.path == null) return const MoreScreen();
+    final native = nativeRouteFor(t.path!);
+    return native?.call(context) ?? FallbackPage(path: t.path!, title: t.label);
+  }
+
+  Widget _tab(int i) {
+    if (!_visited.contains(i)) return const SizedBox.shrink();
+    // Každá záložka má vlastní navigaci (Více → podstránka nechá lištu vidět).
+    return Navigator(
+      key: _navKeys[i],
+      onGenerateRoute: (_) => MaterialPageRoute(builder: (_) => _page(i)),
+    );
+  }
+
+  void _select(int i) {
+    if (i == _index) {
+      _navKeys[i].currentState?.popUntil((r) => r.isFirst);
+      return;
+    }
+    setState(() {
+      _index = i;
+      _visited.add(i);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        final nav = _navKeys[_index].currentState;
+        if (nav != null && await nav.maybePop()) return;
+        if (_index != 0) setState(() => _index = 0);
+      },
+      child: Scaffold(
+        body: Stack(
+          children: [
+            for (var i = 0; i < _tabs.length; i++)
+              Offstage(
+                offstage: i != _index,
+                // Bez TickerMode: webview na Windows se po vypnutí tickeru
+                // už nepřekreslí (bílá plocha po návratu na záložku).
+                child: AnimatedSlide(
+                  offset: i == _index ? Offset.zero : const Offset(0, 0.02),
+                  duration: const Duration(milliseconds: 200),
+                  curve: Curves.easeOutCubic,
+                  child: AnimatedOpacity(
+                    opacity: i == _index ? 1 : 0,
+                    duration: const Duration(milliseconds: 200),
+                    child: _tab(i),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _index,
+          onDestinationSelected: _select,
+          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+          destinations: [
+            for (final t in _tabs)
+              NavigationDestination(
+                  icon: Icon(t.icon),
+                  selectedIcon: Icon(t.selectedIcon),
+                  label: t.label),
+          ],
+        ),
+      ),
+    );
+  }
+}
