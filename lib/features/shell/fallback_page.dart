@@ -18,17 +18,44 @@ const _hideChromeCss = '''
 #right-container{margin-left:0!important;padding-left:0!important;left:0!important;width:100%!important}
 ''';
 
-/// Tmavý režim pro stránky, které ho nemají: invertuje barvy a obrázky vrací.
+/// Tmavý režim pro stránky, které ho nemají: celá stránka se invertuje
+/// a barevné věci se invertují zpátky (= původní barvy). Zpětně se
+/// invertuje jen nejvyšší takový prvek – vnořený by se převrátil dvakrát.
+/// Média se řeší CSS hned (před doběhnutím skriptu), ostatní skript níže.
 const _darkCss = '''
 html{filter:invert(1) hue-rotate(180deg);background:#fff}
-img,video,svg,picture,.eval_arc,[style*="background-image"]{filter:invert(1) hue-rotate(180deg)}
+img,video,svg,canvas,picture,iframe,.eval_arc,.edoo-keep{filter:invert(1) hue-rotate(180deg)!important}
+.edoo-keep img,.edoo-keep video,.edoo-keep svg,.edoo-keep canvas,.edoo-keep picture,.edoo-keep iframe,.edoo-keep .eval_arc,.edoo-keep .edoo-keep,
+svg svg,picture img,.eval_arc img,.eval_arc svg,.eval_arc canvas{filter:none!important}
 ''';
 
-String _styleScript(String css) => '''
-(function(){var s=document.getElementById('edoo-klient-style');
+/// Označí `.edoo-keep` prvky, které mají zůstat v původních barvách:
+/// sytá barva pozadí (štítky písemek, barevné známky…) nebo obrázek
+/// na pozadí (odznaky, ikony). Běží po načtení a po změnách (AJAX).
+const _keepColorsJs = r'''
+(function(){
+if(!window.__edooDark){document.querySelectorAll('.edoo-keep').forEach(function(e){e.classList.remove('edoo-keep')});return;}
+function sat(c){var m=/rgba?\(([^)]+)\)/.exec(c||'');if(!m)return 0;var p=m[1].split(',').map(parseFloat);
+if(p.length>3&&p[3]<0.3)return 0;var mx=Math.max(p[0],p[1],p[2]),mn=Math.min(p[0],p[1],p[2]);return (mx-mn)/255;}
+var media='img,video,svg,canvas,picture,iframe,.eval_arc';
+document.querySelectorAll('body *').forEach(function(e){
+ if(e.classList.contains('edoo-keep'))return;
+ if(e.matches(media)||e.closest(media)||e.parentElement&&e.parentElement.closest('.edoo-keep'))return;
+ var cs=getComputedStyle(e);
+ if((cs.backgroundImage||'').indexOf('url(')>=0||sat(cs.backgroundColor)>0.25)e.classList.add('edoo-keep');
+});
+if(!window.__edooObs){var t;window.__edooObs=new MutationObserver(function(){clearTimeout(t);t=setTimeout(window.__edooKeep,300)});
+window.__edooObs.observe(document.body,{childList:true,subtree:true});}
+})();
+''';
+
+String _styleScript(String css, {required bool dark}) => '''
+(function(){window.__edooDark=$dark;var s=document.getElementById('edoo-klient-style');
 if(!s){s=document.createElement('style');s.id='edoo-klient-style';
 (document.head||document.documentElement).appendChild(s);}
-s.textContent=${_jsString(css)};})();''';
+s.textContent=${_jsString(css)};
+window.__edooKeep=function(){$_keepColorsJs};
+if(document.body)window.__edooKeep();})();''';
 
 String _jsString(String s) =>
     "'${s.replaceAll('\\', '\\\\').replaceAll("'", "\\'").replaceAll('\n', ' ')}'";
@@ -63,14 +90,14 @@ class _FallbackPageState extends ConsumerState<FallbackPage> {
         .whenComplete(() => mounted ? setState(() => _ready = true) : null);
   }
 
-  String get _css {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return _hideChromeCss + (dark ? _darkCss : '');
-  }
+  bool get _dark => Theme.of(context).brightness == Brightness.dark;
+
+  String get _script =>
+      _styleScript(_hideChromeCss + (_dark ? _darkCss : ''), dark: _dark);
 
   Future<void> _applyStyle() async {
     try {
-      await _c?.evaluateJavascript(source: _styleScript(_css));
+      await _c?.evaluateJavascript(source: _script);
     } catch (e) {
       devLog('fallback: styl $e');
     }
@@ -98,7 +125,7 @@ class _FallbackPageState extends ConsumerState<FallbackPage> {
             ),
             initialUserScripts: UnmodifiableListView([
               UserScript(
-                source: _styleScript(_css),
+                source: _script,
                 injectionTime: UserScriptInjectionTime.AT_DOCUMENT_START,
               ),
             ]),
