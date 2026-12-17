@@ -1,35 +1,95 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/session/cookie_vault.dart';
-import 'login_detector.dart';
+import '../../core/session/edoo_client.dart';
+import '../../dev/dev_dump.dart';
 
-/// Převezme cookies školy z webview do vaultu.
-Future<int> _captureCookies(String host, CookieVault vault) async {
+// Na Windows plugin padá (access violation ve flutter_inappwebview_windows_
+// plugin.dll), když se během načítání volá JavaScript/getUrl nebo jeho
+// CookieManager. Proto: žádný JavaScript, přihlášení se pozná podle adresy
+// z onLoadStop, cookies se čtou přes DevTools protokol a platnost se ověří
+// skutečným požadavkem na server.
+
+Future<List<StoredCookie>> _readCookies(
+    InAppWebViewController c, String host) async {
+  if (Platform.isWindows) {
+    final res = await c.callDevToolsProtocolMethod(
+        methodName: 'Network.getCookies',
+        parameters: {
+          'urls': ['https://$host/']
+        });
+    final list = ((res as Map?)?['cookies'] as List?) ?? const [];
+    return [
+      for (final m in list.cast<Map>())
+        StoredCookie(
+          name: m['name'] as String,
+          value: m['value'] as String,
+          domain: (m['domain'] as String?) ?? host,
+          path: (m['path'] as String?) ?? '/',
+          expires: (m['expires'] is num && (m['expires'] as num) > 0)
+              ? DateTime.fromMillisecondsSinceEpoch(
+                  ((m['expires'] as num) * 1000).round())
+              : null,
+          httpOnly: (m['httpOnly'] as bool?) ?? false,
+          secure: (m['secure'] as bool?) ?? false,
+        ),
+    ];
+  }
   final cookies =
       await CookieManager.instance().getCookies(url: WebUri('https://$host/'));
-  await vault.save(cookies
-      .map((c) => StoredCookie(
-            name: c.name,
-            value: '${c.value}',
-            domain: c.domain ?? host,
-            path: c.path ?? '/',
-            expires: c.expiresDate == null
-                ? null
-                : DateTime.fromMillisecondsSinceEpoch(c.expiresDate!),
-            httpOnly: c.isHttpOnly ?? false,
-            secure: c.isSecure ?? false,
-          ))
-      .toList());
-  final ua = await InAppWebViewController.getDefaultUserAgent();
-  await vault.setUserAgent(ua);
-  return cookies.length;
+  return [
+    for (final k in cookies)
+      StoredCookie(
+        name: k.name,
+        value: '${k.value}',
+        domain: k.domain ?? host,
+        path: k.path ?? '/',
+        expires: k.expiresDate == null
+            ? null
+            : DateTime.fromMillisecondsSinceEpoch(k.expiresDate!),
+        httpOnly: k.isHttpOnly ?? false,
+        secure: k.isSecure ?? false,
+      ),
+  ];
+}
+
+/// Adresa po dokončeném načtení vypadá jako přihlášená stránka školy.
+bool looksLoggedInUrl(Uri? url, String host) =>
+    url != null &&
+    url.host == host &&
+    !url.path.startsWith('/user/login') &&
+    !url.path.startsWith('/user/oidc') &&
+    !url.path.startsWith('/oidc');
+
+/// Převezme cookies do vaultu a ověří je požadavkem na server.
+Future<bool> _captureAndVerify(
+    InAppWebViewController c, String host, CookieVault vault) async {
+  try {
+    devLog('čtu cookies z webview');
+    final cookies = await _readCookies(c, host);
+    devLog('webview cookies: ${cookies.map((k) => '${k.name}(${k.value.length})@${k.domain}').join(', ')}');
+    if (cookies.isEmpty) return false;
+    await vault.save(cookies);
+    await EdooClient(host: host, vault: vault).getHtml('/');
+    devLog('ověření session: OK');
+    return true;
+  } on SessionExpiredException {
+    devLog('ověření session: server chce přihlášení');
+    return false;
+  } catch (e) {
+    devLog('převzetí přihlášení selhalo: $e');
+    return false;
+  }
 }
 
 /// Před otevřením webview nastaví cookies z vaultu (aby web znal session).
+/// Na Windows si WebView2 cookies pamatuje ve vlastním profilu sám.
 Future<void> pushVaultToWebView(String host, CookieVault vault) async {
+  if (Platform.isWindows) return;
   final cm = CookieManager.instance();
   for (final c in await vault.load()) {
     await cm.setCookie(
@@ -41,13 +101,6 @@ Future<void> pushVaultToWebView(String host, CookieVault vault) async {
       isSecure: c.secure,
     );
   }
-}
-
-Future<bool> _isLoggedIn(InAppWebViewController c, WebUri? url, String host) async {
-  if (url == null || url.host != host) return false;
-  final html = await c.evaluateJavascript(
-      source: 'document.documentElement.outerHTML');
-  return html is String && isLoggedInPage(html);
 }
 
 /// Přihlášení přes Plus4U (včetně 2FA) ve webview. Vrací true po úspěchu.
@@ -67,14 +120,18 @@ Future<bool> showLoginWebView(BuildContext context,
 
 Future<bool> _silentLogin(String host, CookieVault vault) async {
   final done = Completer<bool>();
+  var busy = false;
   final headless = HeadlessInAppWebView(
     initialUrlRequest: URLRequest(url: WebUri('https://$host/')),
+    onPermissionRequest: (_, req) async => PermissionResponse(
+        resources: req.resources, action: PermissionResponseAction.DENY),
+    onCreateWindow: (_, _) async => false,
     onLoadStop: (c, url) async {
-      if (done.isCompleted) return;
-      if (await _isLoggedIn(c, url, host)) {
-        await _captureCookies(host, vault);
-        done.complete(true);
-      }
+      if (done.isCompleted || busy || !looksLoggedInUrl(url, host)) return;
+      busy = true;
+      final ok = await _captureAndVerify(c, host, vault);
+      busy = false;
+      if (ok && !done.isCompleted) done.complete(true);
     },
   );
   await headless.run();
@@ -94,14 +151,39 @@ class _LoginWebViewPage extends StatefulWidget {
 }
 
 class _LoginWebViewPageState extends State<_LoginWebViewPage> {
+  bool _busy = false;
   bool _done = false;
   double _progress = 0;
+  InAppWebViewController? _c;
+
+  Future<void> _check({bool manual = false}) async {
+    final c = _c;
+    if (_done || _busy || c == null) return;
+    _busy = true;
+    final ok = await _captureAndVerify(c, widget.host, widget.vault);
+    _busy = false;
+    if (!mounted) return;
+    if (!ok) {
+      if (manual) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Ještě nejsi přihlášený – dokonči přihlášení.')));
+      }
+      return;
+    }
+    _done = true;
+    Navigator.of(context).pop(true);
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Přihlášení přes Plus4U'),
+        actions: [
+          TextButton(
+              onPressed: () => _check(manual: true),
+              child: const Text('Hotovo')),
+        ],
         bottom: _progress < 1
             ? PreferredSize(
                 preferredSize: const Size.fromHeight(2),
@@ -110,16 +192,22 @@ class _LoginWebViewPageState extends State<_LoginWebViewPage> {
       ),
       body: InAppWebView(
         initialUrlRequest: URLRequest(url: WebUri('https://${widget.host}/')),
-        onProgressChanged: (_, p) => setState(() => _progress = p / 100),
-        onLoadStop: (c, url) async {
-          if (_done) return;
-          if (await _isLoggedIn(c, url, widget.host)) {
-            _done = true;
-            final n = await _captureCookies(widget.host, widget.vault);
-            debugPrint('Přihlášení: převzato $n cookies');
-            if (!context.mounted) return;
-            Navigator.of(context).pop(n > 0);
-          }
+        onWebViewCreated: (c) => _c = c,
+        // Nástěnka Edookitu žádá o oprávnění k oznámením (Firebase);
+        // bez obsluhy plugin na Windows padá. Oprávnění vždy zamítnout.
+        onPermissionRequest: (_, req) async {
+          devLog('žádost o oprávnění: ${req.resources}');
+          return PermissionResponse(
+              resources: req.resources,
+              action: PermissionResponseAction.DENY);
+        },
+        onCreateWindow: (_, _) async => false,
+        onProgressChanged: (_, p) {
+          if (mounted) setState(() => _progress = p / 100);
+        },
+        onLoadStop: (_, url) {
+          devLog('načteno: ${url?.host}${url?.path}');
+          if (looksLoggedInUrl(url, widget.host)) _check();
         },
       ),
     );

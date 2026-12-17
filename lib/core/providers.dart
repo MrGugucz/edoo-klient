@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../dev/dev_dump.dart';
 import 'session/cookie_vault.dart';
 import 'session/edoo_client.dart';
 import 'settings.dart';
@@ -46,8 +47,14 @@ class AuthNotifier extends Notifier<AuthState> {
   }
 
   Future<void> _check() async {
-    final cookies = await ref.read(cookieVaultProvider).load();
-    state = cookies.isEmpty ? AuthState.loggedOut : AuthState.loggedIn;
+    try {
+      final cookies = await ref.read(cookieVaultProvider).load();
+      devLog('auth: ${cookies.length} cookies ve vaultu');
+      state = cookies.isEmpty ? AuthState.loggedOut : AuthState.loggedIn;
+    } catch (e) {
+      devLog('auth: chyba čtení vaultu $e');
+      state = AuthState.loggedOut;
+    }
   }
 
   void set(AuthState s) => state = s;

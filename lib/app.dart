@@ -45,6 +45,7 @@ class _EdooAppState extends ConsumerState<EdooApp> with WidgetsBindingObserver {
   }
 
   void _onLoggedIn() {
+    devLog('app: přihlášen, spouštím keep-alive');
     final client = ref.read(edooClientProvider);
     _keepAlive?.stop();
     _keepAlive = SessionKeepAlive(client.extendSession)..start();
