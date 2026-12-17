@@ -1,0 +1,101 @@
+name: Build a vydání
+
+# Tag v* → sestaví APK + Windows a vytvoří release (tag s „-“ = předběžná verze).
+# Ruční spuštění (workflow_dispatch) → jen sestaví, soubory jsou v artefaktech běhu.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  FLUTTER_VERSION: 3.50.3
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - name: Verze
+        id: v
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then v="${GITHUB_REF_NAME#v}"; else v="$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')-dev"; fi
+          echo "name=$v" >> "$GITHUB_OUTPUT"
+      - name: Podpisový klíč
+        shell: bash
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          SP: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          KP: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KA: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          if [ -n "$KS" ]; then
+            echo "$KS" | base64 -d > android/app/release.jks
+            printf 'storeFile=release.jks\nstorePassword=%s\nkeyPassword=%s\nkeyAlias=%s\n' "$SP" "$KP" "$KA" > android/key.properties
+          else
+            echo "::warning::Bez podpisového klíče – APK bude podepsané debug klíčem."
+          fi
+      - run: flutter pub get
+      - run: flutter test
+      - name: Build APK
+        run: flutter build apk --release --build-name=${{ steps.v.outputs.name }} --build-number=${{ github.run_number }}
+      - name: Přejmenovat
+        run: mv build/app/outputs/flutter-apk/app-release.apk edoo-klient-${{ steps.v.outputs.name }}.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: edoo-klient-*.apk
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - name: Verze
+        id: v
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then v="${GITHUB_REF_NAME#v}"; else v="$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')-dev"; fi
+          echo "name=$v" >> "$GITHUB_OUTPUT"
+      - run: flutter pub get
+      - name: Build Windows
+        run: flutter build windows --release --build-name=${{ steps.v.outputs.name }} --build-number=${{ github.run_number }}
+      - name: Zabalit
+        shell: pwsh
+        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath edoo-klient-${{ steps.v.outputs.name }}-windows.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: edoo-klient-*-windows.zip
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [android, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            edoo-klient-*.apk
+            edoo-klient-*-windows.zip
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          generate_release_notes: true
