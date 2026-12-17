@@ -48,6 +48,13 @@ jobs:
             echo "::warning::Bez podpisového klíče – APK bude podepsané debug klíčem."
           fi
       - run: flutter pub get
+      - name: Oprava pluginu webview pro nový Android Gradle Plugin
+        # flutter_inappwebview_android 1.1.3 volá getDefaultProguardFile('proguard-android.txt'),
+        # které nový AGP odmítne; novější verze pluginu zatím není.
+        shell: bash
+        run: |
+          find "${PUB_CACHE:-$HOME/.pub-cache}" -path '*flutter_inappwebview_android-*/android/build.gradle' \
+            -exec sed -i "s/proguard-android.txt/proguard-android-optimize.txt/g" {} + -print
       - run: flutter test
       - name: Build APK
         run: flutter build apk --release --build-name=${{ steps.v.outputs.name }} --build-number=${{ github.run_number }}
