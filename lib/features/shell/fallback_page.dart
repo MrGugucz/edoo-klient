@@ -27,6 +27,9 @@ html{filter:invert(1) hue-rotate(180deg);background:#fff}
 img,video,svg,canvas,picture,iframe,.eval_arc,.edoo-keep{filter:invert(1) hue-rotate(180deg)!important}
 .edoo-keep img,.edoo-keep video,.edoo-keep svg,.edoo-keep canvas,.edoo-keep picture,.edoo-keep iframe,.edoo-keep .eval_arc,.edoo-keep .edoo-keep,
 svg svg,picture img,.eval_arc img,.eval_arc svg,.eval_arc canvas{filter:none!important}
+.edoo-badge{filter:invert(1) hue-rotate(180deg) brightness(.78)!important}
+.edoo-badge,.edoo-badge *{color:#000!important}
+.edoo-badge img,.edoo-badge svg,.edoo-badge .edoo-keep,.edoo-badge .edoo-badge{filter:none!important}
 ''';
 
 /// Označí `.edoo-keep` prvky, které mají zůstat v původních barvách:
@@ -34,15 +37,21 @@ svg svg,picture img,.eval_arc img,.eval_arc svg,.eval_arc canvas{filter:none!imp
 /// na pozadí (odznaky, ikony). Běží po načtení a po změnách (AJAX).
 const _keepColorsJs = r'''
 (function(){
-if(!window.__edooDark){document.querySelectorAll('.edoo-keep').forEach(function(e){e.classList.remove('edoo-keep')});return;}
-function sat(c){var m=/rgba?\(([^)]+)\)/.exec(c||'');if(!m)return 0;var p=m[1].split(',').map(parseFloat);
-if(p.length>3&&p[3]<0.3)return 0;var mx=Math.max(p[0],p[1],p[2]),mn=Math.min(p[0],p[1],p[2]);return (mx-mn)/255;}
+if(!window.__edooDark){document.querySelectorAll('.edoo-keep,.edoo-badge').forEach(function(e){e.classList.remove('edoo-keep','edoo-badge')});return;}
+function rgb(c){var m=/rgba?\(([^)]+)\)/.exec(c||'');if(!m)return null;var p=m[1].split(',').map(parseFloat);
+if(p.length>3&&p[3]<0.3)return null;return p;}
+function sat(p){if(!p)return 0;var mx=Math.max(p[0],p[1],p[2]),mn=Math.min(p[0],p[1],p[2]);return (mx-mn)/255;}
+function light(p){return p&&(0.299*p[0]+0.587*p[1]+0.114*p[2])>200;}
 var media='img,video,svg,canvas,picture,iframe,.eval_arc';
 document.querySelectorAll('body *').forEach(function(e){
- if(e.classList.contains('edoo-keep'))return;
- if(e.matches(media)||e.closest(media)||e.parentElement&&e.parentElement.closest('.edoo-keep'))return;
- var cs=getComputedStyle(e);
- if((cs.backgroundImage||'').indexOf('url(')>=0||sat(cs.backgroundColor)>0.25)e.classList.add('edoo-keep');
+ if(e.classList.contains('edoo-keep')||e.classList.contains('edoo-badge'))return;
+ if(e.matches(media)||e.closest(media)||e.parentElement&&e.parentElement.closest('.edoo-keep,.edoo-badge'))return;
+ var cs=getComputedStyle(e),bg=rgb(cs.backgroundColor);
+ // Barevný štítek s textem: tlumená barva a černý text (čitelné v tmavém).
+ if(sat(bg)>0.25){e.classList.add((e.textContent||'').trim()?'edoo-badge':'edoo-keep');return;}
+ // Obrázek na pozadí (odznak, ikona) – ale ne na světlém podkladu
+ // (kulaté tlačítko apod.): ten má zůstat tmavý jako zbytek stránky.
+ if((cs.backgroundImage||'').indexOf('url(')>=0&&!light(bg))e.classList.add('edoo-keep');
 });
 if(!window.__edooObs){var t;window.__edooObs=new MutationObserver(function(){clearTimeout(t);t=setTimeout(window.__edooKeep,300)});
 window.__edooObs.observe(document.body,{childList:true,subtree:true});}
