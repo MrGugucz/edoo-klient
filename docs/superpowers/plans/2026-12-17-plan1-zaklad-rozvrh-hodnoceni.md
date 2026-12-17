@@ -329,3 +329,20 @@ test/...                            – zrcadlí lib/
 - [ ] **Step 4: Podpisový klíč (zeptat se uživatele, než se vytvoří):** `keytool -genkeypair -v -keystore <scratchpad>\release.jks -alias edoo -keyalg RSA -keysize 2048 -validity 10000`, nahrát přes `gh secret set ANDROID_KEYSTORE_BASE64` atd.; zálohu `.jks` a hesel předat uživateli k uschování (bez něj nelze vydávat aktualizace APK). Bez souhlasu se release podepíše debug klíčem.
 - [ ] **Step 5: První release:** `git tag v0.1.0; git push origin v0.1.0`; `gh run watch` → success; `gh release view v0.1.0` obsahuje `.apk` i `-windows.zip`.
 - [ ] **Step 6: Commit** `ci: release APK a EXE`.
+
+### Task 13: Podepisování a automatické aktualizace (požadavek uživatele 2026-12-17)
+
+**Files:**
+- Create: `lib/features/update/update_checker.dart`, `update_installer.dart`, `update_banner.dart`, `windows/installer.iss`
+- Modify: `android/app/src/main/AndroidManifest.xml` (`REQUEST_INSTALL_PACKAGES`, FileProvider), `.github/workflows/release.yml` (podpis, instalátor, `latest.json`)
+- Test: `test/features/update/update_checker_test.dart`
+
+**Interfaces:**
+- Produces: `class UpdateInfo { String version; Uri apkUrl; Uri windowsUrl; String notes; }`; `Future<UpdateInfo?> checkForUpdate({required String currentVersion, required Dio dio})` (GitHub Releases API `repos/MrGugucz/edoo-klient/releases/latest`, porovnání semver; `null` = aktuální nebo chyba sítě); `bool isNewer(String remote, String current)`
+
+- [ ] **Step 1: Failing testy** `isNewer('0.2.0','0.1.9')`, `isNewer('0.1.0','0.1.0') == false`, `isNewer('v0.10.0','0.9.1')`; `checkForUpdate` s FakeAdapter: release s assety `*.apk` a `*-setup.exe` → UpdateInfo; 404/síť → null.
+- [ ] **Step 2:** implementace. Kontrola při startu a jednou denně, jen v release buildu; banner „Je dostupná verze X – Aktualizovat“ (žádný modální dialog).
+- [ ] **Step 3: Android:** stáhnout APK do cache, spustit instalátor (FileProvider + `REQUEST_INSTALL_PACKAGES`); aktualizace projde jen se stejným podpisovým klíčem → release vždy podepsaný klíčem z Task 12/Step 4.
+- [ ] **Step 4: Windows:** release vytváří per-user instalátor (Inno Setup, bez admin práv, `{localappdata}\Programs\Edoo Klient`); aplikace stáhne `-setup.exe`, spustí `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART` a ukončí se; instalátor ji po dokončení znovu spustí. Podpis EXE/instalátoru podle volby uživatele (bez certifikátu = varování SmartScreen).
+- [ ] **Step 5:** ověřit ručně: lokálně nainstalovaná 0.1.0 najde release 0.1.1 a aktualizuje se (Windows); APK až na telefonu uživatele.
+- [ ] **Step 6: Commit** `feat: automatické aktualizace a podepsané buildy`.
