@@ -2,24 +2,29 @@ import 'package:edoo_klient/features/grades/average.dart';
 import 'package:edoo_klient/features/grades/grade_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Grade g(String raw, double? w, {bool summary = false, bool excluded = false, String? id}) =>
-    Grade(
-      id: id ?? '$raw$w',
-      raw: raw,
-      value: parseGradeValue(raw),
-      weight: w,
-      summary: summary,
-      excluded: excluded,
-    );
+Grade g(
+  String raw,
+  double? w, {
+  bool summary = false,
+  bool excluded = false,
+  String? id,
+}) => Grade(
+  id: id ?? '$raw$w',
+  raw: raw,
+  value: parseGradeValue(raw),
+  weight: w,
+  summary: summary,
+  excluded: excluded,
+);
 
 SubjectGrades subj(List<Grade> grades) => SubjectGrades(
-      courseId: '1',
-      code: 'ČJL',
-      name: 'Český jazyk',
-      periodLabel: '1. pololetí 26/27',
-      scale: GradeScale.standard,
-      grades: grades,
-    );
+  courseId: '1',
+  code: 'ČJL',
+  name: 'Český jazyk',
+  periodLabel: '1. pololetí 26/27',
+  scale: GradeScale.standard,
+  grades: grades,
+);
 
 void main() {
   test('převod hodnot známek', () {
@@ -33,7 +38,11 @@ void main() {
 
   test('vážený průměr ČJL = 1,57 jako v Edookitu', () {
     final s = subj([
-      g('1', 0.05), g('1', 0.1), g('2/3', 0.4), g('1', 0.4), g('1', 0.1),
+      g('1', 0.05),
+      g('1', 0.1),
+      g('2/3', 0.4),
+      g('1', 0.4),
+      g('1', 0.1),
       g('2', null, summary: true),
     ]);
     expect(subjectAverage(s)!, closeTo(1.571, 0.001));
@@ -47,9 +56,18 @@ void main() {
   test('vlastní známka se započítá i bez skutečných', () {
     final s = subj([g('N', 0.6)]);
     expect(
-      subjectAverage(s, custom: [
-        CustomGrade(id: 'c', courseId: '1', periodLabel: '1. pololetí 26/27', value: 2, weight: 1),
-      ]),
+      subjectAverage(
+        s,
+        custom: [
+          CustomGrade(
+            id: 'c',
+            courseId: '1',
+            periodLabel: '1. pololetí 26/27',
+            value: 2,
+            weight: 1,
+          ),
+        ],
+      ),
       2.0,
     );
   });
@@ -67,7 +85,8 @@ void main() {
 
   test('stupnice z titulku budíku', () {
     final sc = GradeScale.parse(
-        '5: Hůře než 4.5, 4: Lépe než 4.5, 3: Lépe než 3.5, 2: Lépe než 2.5, 1: Lépe než 1.5');
+      '5: Hůře než 4.5, 4: Lépe než 4.5, 3: Lépe než 3.5, 2: Lépe než 2.5, 1: Lépe než 1.5',
+    );
     expect(sc.markFor(1.57), 2);
     expect(sc.markFor(1.49), 1);
     expect(sc.markFor(4.6), 5);
