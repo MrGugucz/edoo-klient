@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/error_report.dart';
 import '../../core/providers.dart';
 import '../../core/settings.dart';
 import '../../core/theme.dart';
@@ -15,7 +16,8 @@ class LoginScreen extends ConsumerStatefulWidget {
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   late final _host = TextEditingController(
-      text: ref.read(settingsProvider).schoolHost);
+    text: ref.read(settingsProvider).schoolHost,
+  );
   String? _error;
   bool _busy = false;
 
@@ -35,10 +37,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       _error = null;
     });
     final settings = ref.read(settingsProvider.notifier);
-    await settings.update(ref.read(settingsProvider).copyWith(schoolHost: host));
+    await settings.update(
+      ref.read(settingsProvider).copyWith(schoolHost: host),
+    );
     if (!mounted) return;
-    final ok = await showLoginWebView(context,
-        host: host, vault: ref.read(cookieVaultProvider));
+    final ok = await showLoginWebView(
+      context,
+      host: host,
+      vault: ref.read(cookieVaultProvider),
+    );
     if (!mounted) return;
     setState(() => _busy = false);
     if (ok) {
@@ -61,15 +68,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Edoo Klient',
-                    textAlign: TextAlign.center,
-                    style: t.textTheme.headlineMedium?.copyWith(
-                        color: context.edoo.accent,
-                        fontWeight: FontWeight.w600)),
+                Text(
+                  'Edoo Klient',
+                  textAlign: TextAlign.center,
+                  style: t.textTheme.headlineMedium?.copyWith(
+                    color: context.edoo.accent,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
                 const SizedBox(height: 8),
-                Text('Rychlý klient pro Edookit',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: context.edoo.muted)),
+                Text(
+                  'Rychlý klient pro Edookit',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: context.edoo.muted),
+                ),
                 const SizedBox(height: 32),
                 TextField(
                   controller: _host,
@@ -91,16 +103,27 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
                 if (_error != null) ...[
                   const SizedBox(height: 12),
-                  Text(_error!,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: t.colorScheme.error)),
+                  Text(
+                    _error!,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: t.colorScheme.error),
+                  ),
                 ],
                 const SizedBox(height: 24),
                 Text(
                   'Heslo ani 2FA kód aplikace nevidí – přihlašuješ se přímo u Plus4U.',
                   textAlign: TextAlign.center,
-                  style: t.textTheme.bodySmall
-                      ?.copyWith(color: context.edoo.muted),
+                  style: t.textTheme.bodySmall?.copyWith(
+                    color: context.edoo.muted,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextButton(
+                  onPressed: () => showErrorLogDialog(context),
+                  child: Text(
+                    'Záznam chyb',
+                    style: TextStyle(color: context.edoo.muted, fontSize: 12),
+                  ),
                 ),
               ],
             ),

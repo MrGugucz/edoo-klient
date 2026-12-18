@@ -15,11 +15,13 @@ Future<void> clearWebViewCookies() async {
   }
   // CookieManager pluginu na Windows padá – smazat přes DevTools protokol.
   final headless = HeadlessInAppWebView(
-      initialUrlRequest: URLRequest(url: WebUri('about:blank')));
+    initialUrlRequest: URLRequest(url: WebUri('about:blank')),
+  );
   await headless.run();
   try {
     await headless.webViewController?.callDevToolsProtocolMethod(
-        methodName: 'Network.clearBrowserCookies');
+      methodName: 'Network.clearBrowserCookies',
+    );
   } finally {
     await headless.dispose();
   }
