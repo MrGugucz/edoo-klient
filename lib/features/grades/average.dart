@@ -15,10 +15,9 @@ double? subjectAverage(
   SubjectGrades s, {
   Set<String> excludedIds = const {},
   List<CustomGrade> custom = const [],
-}) =>
-    weightedAverage([
-      for (final g in s.grades)
-        if (g.counts && !excludedIds.contains(g.id))
-          (value: g.value!, weight: g.weight!),
-      for (final c in custom) (value: c.value, weight: c.weight),
-    ]);
+}) => weightedAverage([
+  for (final g in s.grades)
+    if (g.counts && !excludedIds.contains(g.id))
+      (value: g.value!, weight: g.weight!),
+  for (final c in custom) (value: c.value, weight: c.weight),
+]);

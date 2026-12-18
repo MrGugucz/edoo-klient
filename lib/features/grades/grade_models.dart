@@ -35,40 +35,40 @@ class Grade {
   bool get counts => !summary && !excluded && value != null && weight != null;
 
   Grade copyWith({String? id, DateTime? date, String? teacher}) => Grade(
-        id: id ?? this.id,
-        raw: raw,
-        value: value,
-        weight: weight,
-        topic: topic,
-        date: date ?? this.date,
-        summary: summary,
-        excluded: excluded,
-        teacher: teacher ?? this.teacher,
-      );
+    id: id ?? this.id,
+    raw: raw,
+    value: value,
+    weight: weight,
+    topic: topic,
+    date: date ?? this.date,
+    summary: summary,
+    excluded: excluded,
+    teacher: teacher ?? this.teacher,
+  );
 
   Map<String, Object?> toJson() => {
-        'id': id,
-        'raw': raw,
-        'value': value,
-        'weight': weight,
-        'topic': topic,
-        'date': date?.toIso8601String(),
-        'summary': summary,
-        'excluded': excluded,
-        'teacher': teacher,
-      };
+    'id': id,
+    'raw': raw,
+    'value': value,
+    'weight': weight,
+    'topic': topic,
+    'date': date?.toIso8601String(),
+    'summary': summary,
+    'excluded': excluded,
+    'teacher': teacher,
+  };
 
   factory Grade.fromJson(Map<String, Object?> j) => Grade(
-        id: j['id']! as String,
-        raw: j['raw']! as String,
-        value: (j['value'] as num?)?.toDouble(),
-        weight: (j['weight'] as num?)?.toDouble(),
-        topic: j['topic'] as String?,
-        date: j['date'] == null ? null : DateTime.parse(j['date']! as String),
-        summary: (j['summary'] as bool?) ?? false,
-        excluded: (j['excluded'] as bool?) ?? false,
-        teacher: j['teacher'] as String?,
-      );
+    id: j['id']! as String,
+    raw: j['raw']! as String,
+    value: (j['value'] as num?)?.toDouble(),
+    weight: (j['weight'] as num?)?.toDouble(),
+    topic: j['topic'] as String?,
+    date: j['date'] == null ? null : DateTime.parse(j['date']! as String),
+    summary: (j['summary'] as bool?) ?? false,
+    excluded: (j['excluded'] as bool?) ?? false,
+    teacher: j['teacher'] as String?,
+  );
 }
 
 class CustomGrade {
@@ -87,20 +87,20 @@ class CustomGrade {
   final double weight;
 
   Map<String, Object?> toJson() => {
-        'id': id,
-        'courseId': courseId,
-        'periodLabel': periodLabel,
-        'value': value,
-        'weight': weight,
-      };
+    'id': id,
+    'courseId': courseId,
+    'periodLabel': periodLabel,
+    'value': value,
+    'weight': weight,
+  };
 
   factory CustomGrade.fromJson(Map<String, Object?> j) => CustomGrade(
-        id: j['id']! as String,
-        courseId: j['courseId']! as String,
-        periodLabel: j['periodLabel']! as String,
-        value: (j['value']! as num).toDouble(),
-        weight: (j['weight']! as num).toDouble(),
-      );
+    id: j['id']! as String,
+    courseId: j['courseId']! as String,
+    periodLabel: j['periodLabel']! as String,
+    value: (j['value']! as num).toDouble(),
+    weight: (j['weight']! as num).toDouble(),
+  );
 }
 
 /// Stupnice předmětu: průměr pod hranicí → známka.
@@ -122,14 +122,18 @@ class GradeScale {
   factory GradeScale.parse(String title) {
     final steps = <({int mark, double below})>[];
     int? worst;
-    for (final m
-        in RegExp(r'(\d+):\s*(Lépe|Hůře) než\s*(\d+(?:[.,]\d+)?)').allMatches(title)) {
+    for (final m in RegExp(
+      r'(\d+):\s*(Lépe|Hůře) než\s*(\d+(?:[.,]\d+)?)',
+    ).allMatches(title)) {
       final mark = int.parse(m.group(1)!);
       if (m.group(2) == 'Hůře') {
         worst = mark;
         continue;
       }
-      steps.add((mark: mark, below: double.parse(m.group(3)!.replaceAll(',', '.'))));
+      steps.add((
+        mark: mark,
+        below: double.parse(m.group(3)!.replaceAll(',', '.')),
+      ));
     }
     if (steps.isEmpty) return standard;
     steps.sort((a, b) => a.below.compareTo(b.below));
@@ -139,16 +143,19 @@ class GradeScale {
 
   int markFor(double avg) => steps.firstWhere((s) => avg < s.below).mark;
 
-  Map<String, Object?> toJson() =>
-      {'steps': [for (final s in steps) [s.mark, s.below.isInfinite ? null : s.below]]};
+  Map<String, Object?> toJson() => {
+    'steps': [
+      for (final s in steps) [s.mark, s.below.isInfinite ? null : s.below],
+    ],
+  };
 
   factory GradeScale.fromJson(Map<String, Object?> j) => GradeScale([
-        for (final s in (j['steps']! as List).cast<List>())
-          (
-            mark: s[0] as int,
-            below: s[1] == null ? double.infinity : (s[1] as num).toDouble()
-          ),
-      ]);
+    for (final s in (j['steps']! as List).cast<List>())
+      (
+        mark: s[0] as int,
+        below: s[1] == null ? double.infinity : (s[1] as num).toDouble(),
+      ),
+  ]);
 }
 
 class SubjectGrades {
@@ -175,41 +182,40 @@ class SubjectGrades {
   final List<Grade> grades;
 
   SubjectGrades withGrades(List<Grade> g) => SubjectGrades(
-        courseId: courseId,
-        code: code,
-        name: name,
-        teacher: teacher,
-        periodLabel: periodLabel,
-        shownAverage: shownAverage,
-        scale: scale,
-        attendance: attendance,
-        grades: g,
-      );
+    courseId: courseId,
+    code: code,
+    name: name,
+    teacher: teacher,
+    periodLabel: periodLabel,
+    shownAverage: shownAverage,
+    scale: scale,
+    attendance: attendance,
+    grades: g,
+  );
 
   Map<String, Object?> toJson() => {
-        'courseId': courseId,
-        'code': code,
-        'name': name,
-        'teacher': teacher,
-        'periodLabel': periodLabel,
-        'shownAverage': shownAverage,
-        'scale': scale.toJson(),
-        'attendance': attendance,
-        'grades': grades.map((g) => g.toJson()).toList(),
-      };
+    'courseId': courseId,
+    'code': code,
+    'name': name,
+    'teacher': teacher,
+    'periodLabel': periodLabel,
+    'shownAverage': shownAverage,
+    'scale': scale.toJson(),
+    'attendance': attendance,
+    'grades': grades.map((g) => g.toJson()).toList(),
+  };
 
   factory SubjectGrades.fromJson(Map<String, Object?> j) => SubjectGrades(
-        courseId: j['courseId']! as String,
-        code: j['code']! as String,
-        name: j['name']! as String,
-        teacher: j['teacher'] as String?,
-        periodLabel: j['periodLabel']! as String,
-        shownAverage: (j['shownAverage'] as num?)?.toDouble(),
-        scale: GradeScale.fromJson((j['scale']! as Map).cast()),
-        attendance: (j['attendance']! as List).cast<String>(),
-        grades: [
-          for (final g in (j['grades']! as List))
-            Grade.fromJson((g as Map).cast())
-        ],
-      );
+    courseId: j['courseId']! as String,
+    code: j['code']! as String,
+    name: j['name']! as String,
+    teacher: j['teacher'] as String?,
+    periodLabel: j['periodLabel']! as String,
+    shownAverage: (j['shownAverage'] as num?)?.toDouble(),
+    scale: GradeScale.fromJson((j['scale']! as Map).cast()),
+    attendance: (j['attendance']! as List).cast<String>(),
+    grades: [
+      for (final g in (j['grades']! as List)) Grade.fromJson((g as Map).cast()),
+    ],
+  );
 }
