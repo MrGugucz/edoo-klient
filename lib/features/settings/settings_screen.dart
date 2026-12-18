@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/error_report.dart';
 import '../../core/providers.dart';
 import '../../core/settings.dart';
 import '../../core/theme.dart';
@@ -23,17 +24,20 @@ class SettingsScreen extends ConsumerWidget {
             child: SegmentedButton<AppThemeMode>(
               segments: const [
                 ButtonSegment(
-                    value: AppThemeMode.system,
-                    icon: Icon(Icons.brightness_auto),
-                    label: Text('Podle systému')),
+                  value: AppThemeMode.system,
+                  icon: Icon(Icons.brightness_auto),
+                  label: Text('Podle systému'),
+                ),
                 ButtonSegment(
-                    value: AppThemeMode.light,
-                    icon: Icon(Icons.light_mode),
-                    label: Text('Světlý')),
+                  value: AppThemeMode.light,
+                  icon: Icon(Icons.light_mode),
+                  label: Text('Světlý'),
+                ),
                 ButtonSegment(
-                    value: AppThemeMode.dark,
-                    icon: Icon(Icons.dark_mode),
-                    label: Text('Tmavý')),
+                  value: AppThemeMode.dark,
+                  icon: Icon(Icons.dark_mode),
+                  label: Text('Tmavý'),
+                ),
               ],
               selected: {s.themeMode},
               onSelectionChanged: (v) =>
@@ -44,7 +48,8 @@ class SettingsScreen extends ConsumerWidget {
           SwitchListTile(
             title: const Text('Přednačítat i na mobilních datech'),
             subtitle: const Text(
-                'Rozvrh a známky se stahují dopředu, dokud je aplikace otevřená.'),
+              'Rozvrh a známky se stahují dopředu, dokud je aplikace otevřená.',
+            ),
             value: s.preloadOnCellular,
             onChanged: (v) => notifier.update(s.copyWith(preloadOnCellular: v)),
           ),
@@ -56,16 +61,24 @@ class SettingsScreen extends ConsumerWidget {
               await ref.read(cacheStoreProvider).clear();
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Uložená data smazána')));
+                  const SnackBar(content: Text('Uložená data smazána')),
+                );
               }
             },
+          ),
+          ListTile(
+            leading: const Icon(Icons.bug_report_outlined),
+            title: const Text('Záznam chyb'),
+            subtitle: const Text('Pro nahlášení problému – dá se zkopírovat.'),
+            onTap: () => showErrorLogDialog(context),
           ),
           const _Header('Škola'),
           ListTile(
             leading: const Icon(Icons.school_outlined),
             title: Text(s.schoolHost),
-            subtitle:
-                const Text('Jinou školu nastavíš po odhlášení na úvodní obrazovce.'),
+            subtitle: const Text(
+              'Jinou školu nastavíš po odhlášení na úvodní obrazovce.',
+            ),
           ),
         ],
       ),
@@ -79,11 +92,11 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-        child: Text(text,
-            style: Theme.of(context)
-                .textTheme
-                .labelLarge
-                ?.copyWith(color: context.edoo.accent)),
-      );
+    padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+    child: Text(
+      text,
+      style: Theme.of(context).textTheme.labelLarge
+          ?.copyWith(color: context.edoo.accent),
+    ),
+  );
 }

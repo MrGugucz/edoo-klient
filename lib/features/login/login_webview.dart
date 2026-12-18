@@ -15,13 +15,16 @@ import '../../dev/dev_dump.dart';
 // skutečným požadavkem na server.
 
 Future<List<StoredCookie>> _readCookies(
-    InAppWebViewController c, String host) async {
+  InAppWebViewController c,
+  String host,
+) async {
   if (Platform.isWindows) {
     final res = await c.callDevToolsProtocolMethod(
-        methodName: 'Network.getCookies',
-        parameters: {
-          'urls': ['https://$host/']
-        });
+      methodName: 'Network.getCookies',
+      parameters: {
+        'urls': ['https://$host/'],
+      },
+    );
     final list = ((res as Map?)?['cookies'] as List?) ?? const [];
     return [
       for (final m in list.cast<Map>())
@@ -32,15 +35,17 @@ Future<List<StoredCookie>> _readCookies(
           path: (m['path'] as String?) ?? '/',
           expires: (m['expires'] is num && (m['expires'] as num) > 0)
               ? DateTime.fromMillisecondsSinceEpoch(
-                  ((m['expires'] as num) * 1000).round())
+                  ((m['expires'] as num) * 1000).round(),
+                )
               : null,
           httpOnly: (m['httpOnly'] as bool?) ?? false,
           secure: (m['secure'] as bool?) ?? false,
         ),
     ];
   }
-  final cookies =
-      await CookieManager.instance().getCookies(url: WebUri('https://$host/'));
+  final cookies = await CookieManager.instance().getCookies(
+    url: WebUri('https://$host/'),
+  );
   return [
     for (final k in cookies)
       StoredCookie(
@@ -67,11 +72,16 @@ bool looksLoggedInUrl(Uri? url, String host) =>
 
 /// Převezme cookies do vaultu a ověří je požadavkem na server.
 Future<bool> _captureAndVerify(
-    InAppWebViewController c, String host, CookieVault vault) async {
+  InAppWebViewController c,
+  String host,
+  CookieVault vault,
+) async {
   try {
     devLog('čtu cookies z webview');
     final cookies = await _readCookies(c, host);
-    devLog('webview cookies: ${cookies.map((k) => '${k.name}(${k.value.length})@${k.domain}').join(', ')}');
+    devLog(
+      'webview cookies: ${cookies.map((k) => '${k.name}(${k.value.length})@${k.domain}').join(', ')}',
+    );
     if (cookies.isEmpty) return false;
     await vault.save(cookies);
     await EdooClient(host: host, vault: vault).getHtml('/');
@@ -89,7 +99,10 @@ Future<bool> _captureAndVerify(
 /// Po načtení stránky ve webview uloží jeho cookies zpět do vaultu
 /// (web mohl session obnovit). Jen pokud nějaké cookies jsou.
 Future<void> syncCookiesFromController(
-    InAppWebViewController c, String host, CookieVault vault) async {
+  InAppWebViewController c,
+  String host,
+  CookieVault vault,
+) async {
   final cookies = await _readCookies(c, host);
   if (cookies.isNotEmpty) await vault.save(cookies);
 }
@@ -97,25 +110,29 @@ Future<void> syncCookiesFromController(
 /// Windows: nahraje cookies z vaultu do běžícího webview přes DevTools
 /// (HTTP klient mezitím mohl dostat novou session, webview by měl starou).
 Future<void> pushVaultToController(
-    InAppWebViewController c, String host, CookieVault vault) async {
+  InAppWebViewController c,
+  String host,
+  CookieVault vault,
+) async {
   final cookies = await vault.load();
   await c.callDevToolsProtocolMethod(
-      methodName: 'Network.setCookies',
-      parameters: {
-        'cookies': [
-          for (final k in cookies)
-            {
-              'name': k.name,
-              'value': k.value,
-              'domain': k.domain,
-              'path': k.path,
-              'secure': k.secure,
-              'httpOnly': k.httpOnly,
-              if (k.expires != null)
-                'expires': k.expires!.millisecondsSinceEpoch / 1000,
-            },
-        ],
-      });
+    methodName: 'Network.setCookies',
+    parameters: {
+      'cookies': [
+        for (final k in cookies)
+          {
+            'name': k.name,
+            'value': k.value,
+            'domain': k.domain,
+            'path': k.path,
+            'secure': k.secure,
+            'httpOnly': k.httpOnly,
+            if (k.expires != null)
+              'expires': k.expires!.millisecondsSinceEpoch / 1000,
+          },
+      ],
+    },
+  );
   devLog('webview: nahráno ${cookies.length} cookies přes CDP');
 }
 
@@ -139,15 +156,19 @@ Future<void> pushVaultToWebView(String host, CookieVault vault) async {
 /// Přihlášení přes Plus4U (včetně 2FA) ve webview. Vrací true po úspěchu.
 /// [silent] zkusí neviditelně obnovit session (Plus4U si často pamatuje
 /// přihlášení) s časovým limitem 10 s.
-Future<bool> showLoginWebView(BuildContext context,
-    {required String host,
-    required CookieVault vault,
-    bool silent = false}) async {
+Future<bool> showLoginWebView(
+  BuildContext context, {
+  required String host,
+  required CookieVault vault,
+  bool silent = false,
+}) async {
   if (silent) return _silentLogin(host, vault);
-  final ok = await Navigator.of(context).push<bool>(MaterialPageRoute(
-    fullscreenDialog: true,
-    builder: (_) => _LoginWebViewPage(host: host, vault: vault),
-  ));
+  final ok = await Navigator.of(context).push<bool>(
+    MaterialPageRoute(
+      fullscreenDialog: true,
+      builder: (_) => _LoginWebViewPage(host: host, vault: vault),
+    ),
+  );
   return ok ?? false;
 }
 
@@ -157,7 +178,9 @@ Future<bool> _silentLogin(String host, CookieVault vault) async {
   final headless = HeadlessInAppWebView(
     initialUrlRequest: URLRequest(url: WebUri('https://$host/')),
     onPermissionRequest: (_, req) async => PermissionResponse(
-        resources: req.resources, action: PermissionResponseAction.DENY),
+      resources: req.resources,
+      action: PermissionResponseAction.DENY,
+    ),
     onCreateWindow: (_, _) async => false,
     onLoadStop: (c, url) async {
       if (done.isCompleted || busy || !looksLoggedInUrl(url, host)) return;
@@ -168,8 +191,10 @@ Future<bool> _silentLogin(String host, CookieVault vault) async {
     },
   );
   await headless.run();
-  final ok = await done.future
-      .timeout(const Duration(seconds: 10), onTimeout: () => false);
+  final ok = await done.future.timeout(
+    const Duration(seconds: 10),
+    onTimeout: () => false,
+  );
   await headless.dispose();
   return ok;
 }
@@ -198,8 +223,11 @@ class _LoginWebViewPageState extends State<_LoginWebViewPage> {
     if (!mounted) return;
     if (!ok) {
       if (manual) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Ještě nejsi přihlášený – dokonči přihlášení.')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Ještě nejsi přihlášený – dokonči přihlášení.'),
+          ),
+        );
       }
       return;
     }
@@ -214,13 +242,15 @@ class _LoginWebViewPageState extends State<_LoginWebViewPage> {
         title: const Text('Přihlášení přes Plus4U'),
         actions: [
           TextButton(
-              onPressed: () => _check(manual: true),
-              child: const Text('Hotovo')),
+            onPressed: () => _check(manual: true),
+            child: const Text('Hotovo'),
+          ),
         ],
         bottom: _progress < 1
             ? PreferredSize(
                 preferredSize: const Size.fromHeight(2),
-                child: LinearProgressIndicator(value: _progress, minHeight: 2))
+                child: LinearProgressIndicator(value: _progress, minHeight: 2),
+              )
             : null,
       ),
       body: InAppWebView(
@@ -231,8 +261,9 @@ class _LoginWebViewPageState extends State<_LoginWebViewPage> {
         onPermissionRequest: (_, req) async {
           devLog('žádost o oprávnění: ${req.resources}');
           return PermissionResponse(
-              resources: req.resources,
-              action: PermissionResponseAction.DENY);
+            resources: req.resources,
+            action: PermissionResponseAction.DENY,
+          );
         },
         onCreateWindow: (_, _) async => false,
         onProgressChanged: (_, p) {

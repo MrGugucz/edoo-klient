@@ -1,6 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Šablona Flutteru dává INTERNET jen do debug/profile manifestu;
+         bez něj se release APK nepřipojí (webview ukáže jen adresu školy). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <application
-        android:label="edoo_klient"
+        android:label="Edoo Klient"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
