@@ -15,11 +15,13 @@ void main() {
 
   test('uložené nastavení přežije nové načtení', () async {
     final prefs = await SharedPreferences.getInstance();
-    await SettingsStore(prefs).save(const AppSettings(
-      themeMode: AppThemeMode.dark,
-      schoolHost: 'x.edookit.net',
-      preloadOnCellular: false,
-    ));
+    await SettingsStore(prefs).save(
+      const AppSettings(
+        themeMode: AppThemeMode.dark,
+        schoolHost: 'x.edookit.net',
+        preloadOnCellular: false,
+      ),
+    );
     final s = SettingsStore(prefs).load();
     expect(s.themeMode, AppThemeMode.dark);
     expect(s.schoolHost, 'x.edookit.net');

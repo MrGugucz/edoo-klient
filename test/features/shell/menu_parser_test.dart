@@ -16,8 +16,9 @@ void main() {
     final h = menu.firstWhere((m) => m.title == 'Hodnocení');
     expect(h.href, '/evaluation/');
     expect(
-        h.children.map((c) => (c.title, c.href)),
-        contains(('Výpis hodnocení', '/evaluation/listing')));
+      h.children.map((c) => (c.title, c.href)),
+      contains(('Výpis hodnocení', '/evaluation/listing')),
+    );
   });
 
   test('Docházka má 4 děti, href je ořezaný o mezery', () {
@@ -28,8 +29,11 @@ void main() {
 
   test('Nastavení: prázdné li se přeskočí, text ořezaný', () {
     final s = menu.firstWhere((m) => m.title == 'Nastavení');
-    expect(s.children.map((c) => c.title),
-        ['Přihlašování', 'Nastavení účtu', 'Kontrola osobních údajů']);
+    expect(s.children.map((c) => c.title), [
+      'Přihlašování',
+      'Nastavení účtu',
+      'Kontrola osobních údajů',
+    ]);
   });
 
   test('žádný přepínač roků ani odhlášení', () {

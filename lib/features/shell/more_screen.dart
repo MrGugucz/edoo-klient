@@ -28,16 +28,18 @@ class MoreScreen extends ConsumerWidget {
               for (final m in items) _MenuTile(item: m),
             if (st?.offline ?? false)
               ListTile(
-                  leading: const Icon(Icons.cloud_off),
-                  title: const Text('Offline – zobrazeno z paměti'),
-                  textColor: context.edoo.muted,
-                  iconColor: context.edoo.muted),
+                leading: const Icon(Icons.cloud_off),
+                title: const Text('Offline – zobrazeno z paměti'),
+                textColor: context.edoo.muted,
+                iconColor: context.edoo.muted,
+              ),
             const Divider(),
             ListTile(
               leading: const Icon(Icons.tune),
               title: const Text('Nastavení aplikace'),
-              onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => const SettingsScreen())),
+              onTap: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const SettingsScreen())),
             ),
             ListTile(
               leading: const Icon(Icons.logout),
@@ -55,15 +57,16 @@ class MoreScreen extends ConsumerWidget {
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('Odhlásit?'),
-        content: const Text(
-            'Smaže se přihlášení i data uložená v aplikaci.'),
+        content: const Text('Smaže se přihlášení i data uložená v aplikaci.'),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(c, false),
-              child: const Text('Zrušit')),
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Zrušit'),
+          ),
           FilledButton(
-              onPressed: () => Navigator.pop(c, true),
-              child: const Text('Odhlásit')),
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Odhlásit'),
+          ),
         ],
       ),
     );
@@ -111,8 +114,9 @@ class _SkeletonTile extends StatelessWidget {
         child: Container(
           height: 16,
           decoration: BoxDecoration(
-              color: context.edoo.cardBorder,
-              borderRadius: BorderRadius.circular(4)),
+            color: context.edoo.cardBorder,
+            borderRadius: BorderRadius.circular(4),
+          ),
         ),
       ),
     );

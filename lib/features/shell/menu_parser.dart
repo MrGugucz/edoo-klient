@@ -3,26 +3,29 @@ import 'package:html/parser.dart' as html;
 
 /// Položka hlavního menu Edookitu (tak, jak ho škola nastavila).
 class MenuItem {
-  const MenuItem(
-      {required this.title, required this.href, this.children = const []});
+  const MenuItem({
+    required this.title,
+    required this.href,
+    this.children = const [],
+  });
   final String title;
   final String href;
   final List<MenuItem> children;
 
   Map<String, dynamic> toJson() => {
-        'title': title,
-        'href': href,
-        'children': [for (final c in children) c.toJson()],
-      };
+    'title': title,
+    'href': href,
+    'children': [for (final c in children) c.toJson()],
+  };
 
   factory MenuItem.fromJson(Map<String, dynamic> j) => MenuItem(
-        title: j['title'] as String,
-        href: j['href'] as String,
-        children: [
-          for (final c in (j['children'] as List? ?? const []))
-            MenuItem.fromJson((c as Map).cast<String, dynamic>()),
-        ],
-      );
+    title: j['title'] as String,
+    href: j['href'] as String,
+    children: [
+      for (final c in (j['children'] as List? ?? const []))
+        MenuItem.fromJson((c as Map).cast<String, dynamic>()),
+    ],
+  );
 }
 
 String _text(Element a) {
@@ -43,10 +46,12 @@ List<MenuItem> parseMainMenu(String source) {
   if (root == null) return const [];
   final items = <MenuItem>[];
   for (final li in root.children.where((e) => e.localName == 'li')) {
-    final a = li.querySelector('a.desktop') ??
+    final a =
+        li.querySelector('a.desktop') ??
         li.children.firstWhere(
-            (e) => e.localName == 'a' && e.attributes['href'] != null,
-            orElse: () => Element.tag('a'));
+          (e) => e.localName == 'a' && e.attributes['href'] != null,
+          orElse: () => Element.tag('a'),
+        );
     final href = (a.attributes['href'] ?? '').trim();
     if (!_usable(href)) continue;
     final children = <MenuItem>[

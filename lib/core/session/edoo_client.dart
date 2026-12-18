@@ -12,7 +12,7 @@ class SessionExpiredException implements Exception {
 /// prochází ručně, aby se neztratily cookies z mezikroků.
 class EdooClient {
   EdooClient({required this.host, required this.vault, Dio? dio})
-      : _dio = dio ?? Dio(BaseOptions(baseUrl: 'https://$host'));
+    : _dio = dio ?? Dio(BaseOptions(baseUrl: 'https://$host'));
 
   final String host;
   final CookieVault vault;
@@ -38,8 +38,9 @@ class EdooClient {
       return body;
     }
     throw DioException(
-        requestOptions: RequestOptions(path: pathAndQuery),
-        message: 'Příliš mnoho přesměrování');
+      requestOptions: RequestOptions(path: pathAndQuery),
+      message: 'Příliš mnoho přesměrování',
+    );
   }
 
   Future<String> postForm(String path, Map<String, String> fields) async {
@@ -58,10 +59,15 @@ class EdooClient {
     await _send(Uri.parse('https://$host/oidc/extendSession'), 'POST');
   }
 
-  Future<Response<dynamic>> _send(Uri uri, String method,
-      {Object? data, bool form = false}) async {
-    final cookies =
-        (await vault.load()).where((c) => c.matchesHost(uri.host)).toList();
+  Future<Response<dynamic>> _send(
+    Uri uri,
+    String method, {
+    Object? data,
+    bool form = false,
+  }) async {
+    final cookies = (await vault.load())
+        .where((c) => c.matchesHost(uri.host))
+        .toList();
     final ua = await vault.userAgent();
     final res = await _dio.request<dynamic>(
       uri.hasAuthority && uri.host == host
@@ -95,13 +101,15 @@ class EdooClient {
       final name = kv.first.trim();
       final value = kv.sublist(1).join('=').trim();
       current.removeWhere((c) => c.name == name);
-      current.add(StoredCookie(
-        name: name,
-        value: value,
-        domain: host,
-        httpOnly: h.toLowerCase().contains('httponly'),
-        secure: h.toLowerCase().contains('secure'),
-      ));
+      current.add(
+        StoredCookie(
+          name: name,
+          value: value,
+          domain: host,
+          httpOnly: h.toLowerCase().contains('httponly'),
+          secure: h.toLowerCase().contains('secure'),
+        ),
+      );
     }
     await vault.save(current);
   }

@@ -54,7 +54,7 @@ void main() {
     final eko = byCourse('11978');
     expect(
       eko.grades.map((g) => g.raw),
-      everyElement(matches(r'^(\d(/\d)?|N|Nehodnoceno)$')),
+      everyElement(matches(r'^(\d(/\d|[+-])?|N|Nehodnoceno)$')),
     );
   });
 

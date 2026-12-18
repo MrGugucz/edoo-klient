@@ -28,14 +28,13 @@ class ResourceState<T> {
     bool? offline,
     Object? error,
     bool clearError = false,
-  }) =>
-      ResourceState<T>(
-        data: data ?? this.data,
-        fetchedAt: fetchedAt ?? this.fetchedAt,
-        refreshing: refreshing ?? this.refreshing,
-        offline: offline ?? this.offline,
-        error: clearError ? null : (error ?? this.error),
-      );
+  }) => ResourceState<T>(
+    data: data ?? this.data,
+    fetchedAt: fetchedAt ?? this.fetchedAt,
+    refreshing: refreshing ?? this.refreshing,
+    offline: offline ?? this.offline,
+    error: clearError ? null : (error ?? this.error),
+  );
 }
 
 bool isOfflineError(Object e) =>
@@ -89,11 +88,11 @@ class CachedResource<T> {
       DateTime.now().difference(_state!.fetchedAt!) >= maxAge;
 
   Future<void> _ensureLoaded() => _loading ??= () async {
-        final e = await cache.read(key);
-        _state = e == null
-            ? const ResourceState()
-            : ResourceState<T>(data: fromJson(e.json), fetchedAt: e.fetchedAt);
-      }();
+    final e = await cache.read(key);
+    _state = e == null
+        ? const ResourceState()
+        : ResourceState<T>(data: fromJson(e.json), fetchedAt: e.fetchedAt);
+  }();
 
   void _emit(ResourceState<T> s) {
     _state = s;
@@ -108,11 +107,14 @@ class CachedResource<T> {
     _emit(ResourceState<T>(data: v, fetchedAt: DateTime.now()));
   }
 
-  Future<void> refresh(
-      {bool force = false, Priority priority = Priority.user}) async {
+  Future<void> refresh({
+    bool force = false,
+    Priority priority = Priority.user,
+  }) async {
     await _ensureLoaded();
     if (!force && !_isStale) return;
-    return _inFlight ??= _doRefresh(priority).whenComplete(() => _inFlight = null);
+    return _inFlight ??= _doRefresh(priority)
+        .whenComplete(() => _inFlight = null);
   }
 
   Future<void> _doRefresh(Priority priority) async {
@@ -122,12 +124,14 @@ class CachedResource<T> {
       await cache.write(key, toJson(v));
       _emit(ResourceState<T>(data: v, fetchedAt: DateTime.now()));
     } catch (e) {
-      _emit(ResourceState<T>(
-        data: state.data,
-        fetchedAt: state.fetchedAt,
-        offline: isOfflineError(e),
-        error: isOfflineError(e) ? null : e,
-      ));
+      _emit(
+        ResourceState<T>(
+          data: state.data,
+          fetchedAt: state.fetchedAt,
+          offline: isOfflineError(e),
+          error: isOfflineError(e) ? null : e,
+        ),
+      );
     }
   }
 }

@@ -15,25 +15,32 @@ void main() {
   test('přesměrování na Plus4U je přihlašovací redirect', () {
     expect(
       isLoginRedirect(
-          Uri.parse('https://uuidentity.plus4u.net/uu-oidc-maing02/x/oidc/auth'),
-          'skola.edookit.net',
-          ''),
+        Uri.parse('https://uuidentity.plus4u.net/uu-oidc-maing02/x/oidc/auth'),
+        'skola.edookit.net',
+        '',
+      ),
       isTrue,
     );
   });
 
   test('cesta /user/login je přihlašovací redirect', () {
     expect(
-      isLoginRedirect(Uri.parse('https://skola.edookit.net/user/login'),
-          'skola.edookit.net', loggedInStub),
+      isLoginRedirect(
+        Uri.parse('https://skola.edookit.net/user/login'),
+        'skola.edookit.net',
+        loggedInStub,
+      ),
       isTrue,
     );
   });
 
   test('běžná přihlášená stránka školy není redirect', () {
     expect(
-      isLoginRedirect(Uri.parse('https://skola.edookit.net/timetable/'),
-          'skola.edookit.net', loggedInStub),
+      isLoginRedirect(
+        Uri.parse('https://skola.edookit.net/timetable/'),
+        'skola.edookit.net',
+        loggedInStub,
+      ),
       isFalse,
     );
   });

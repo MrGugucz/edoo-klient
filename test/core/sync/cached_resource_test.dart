@@ -14,24 +14,25 @@ void main() {
   });
   tearDown(() => dir.deleteSync(recursive: true));
 
-  CachedResource<String> res(Future<String> Function() fetch,
-          {Duration maxAge = const Duration(minutes: 5)}) =>
-      CachedResource<String>(
-        key: 'k',
-        cache: cache,
-        queue: FetchQueue(),
-        fetch: fetch,
-        toJson: (s) => s,
-        fromJson: (j) => j! as String,
-        maxAge: maxAge,
-      );
+  CachedResource<String> res(
+    Future<String> Function() fetch, {
+    Duration maxAge = const Duration(minutes: 5),
+  }) => CachedResource<String>(
+    key: 'k',
+    cache: cache,
+    queue: FetchQueue(),
+    fetch: fetch,
+    toJson: (s) => s,
+    fromJson: (j) => j! as String,
+    maxAge: maxAge,
+  );
 
   test('nejdřív data z cache, pak čerstvá data', () async {
     await cache.write('k', 'A');
-    final states = await res(() async => 'B', maxAge: Duration.zero)
-        .watch()
-        .take(2)
-        .toList();
+    final states = await res(
+      () async => 'B',
+      maxAge: Duration.zero,
+    ).watch().take(2).toList();
     expect(states[0].data, 'A');
     expect(states[0].refreshing, isTrue);
     expect(states[1].data, 'B');
@@ -41,11 +42,10 @@ void main() {
 
   test('bez sítě zůstanou data z cache a příznak offline', () async {
     await cache.write('k', 'A');
-    final states = await res(() async => throw const SocketException('x'),
-            maxAge: Duration.zero)
-        .watch()
-        .take(2)
-        .toList();
+    final states = await res(
+      () async => throw const SocketException('x'),
+      maxAge: Duration.zero,
+    ).watch().take(2).toList();
     expect(states.last.data, 'A');
     expect(states.last.offline, isTrue);
     expect(states.last.refreshing, isFalse);

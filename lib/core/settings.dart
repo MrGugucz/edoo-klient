@@ -20,12 +20,11 @@ class AppSettings {
     AppThemeMode? themeMode,
     String? schoolHost,
     bool? preloadOnCellular,
-  }) =>
-      AppSettings(
-        themeMode: themeMode ?? this.themeMode,
-        schoolHost: schoolHost ?? this.schoolHost,
-        preloadOnCellular: preloadOnCellular ?? this.preloadOnCellular,
-      );
+  }) => AppSettings(
+    themeMode: themeMode ?? this.themeMode,
+    schoolHost: schoolHost ?? this.schoolHost,
+    preloadOnCellular: preloadOnCellular ?? this.preloadOnCellular,
+  );
 }
 
 class SettingsStore {
@@ -75,5 +74,6 @@ class SettingsNotifier extends Notifier<AppSettings> {
   }
 }
 
-final settingsProvider =
-    NotifierProvider<SettingsNotifier, AppSettings>(SettingsNotifier.new);
+final settingsProvider = NotifierProvider<SettingsNotifier, AppSettings>(
+  SettingsNotifier.new,
+);

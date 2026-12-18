@@ -30,6 +30,8 @@ img,video,svg,canvas,picture,iframe,.eval_arc,.edoo-keep{filter:invert(1) hue-ro
 .edoo-keep img,.edoo-keep video,.edoo-keep svg,.edoo-keep canvas,.edoo-keep picture,.edoo-keep iframe,.edoo-keep .eval_arc,.edoo-keep .edoo-keep,
 svg svg,picture img,.eval_arc img,.eval_arc svg,.eval_arc canvas{filter:none!important}
 .edoo-badge{filter:invert(1) hue-rotate(180deg) brightness(.78)!important}
+.eval_arc .arc{color:#e6e8eb!important}
+.eval_arc polygon,.eval_arc circle{fill:#e6e8eb!important;stroke:#e6e8eb!important}
 .edoo-badge,.edoo-badge *{color:#000!important}
 .edoo-badge img,.edoo-badge svg,.edoo-badge .edoo-keep,.edoo-badge .edoo-badge{filter:none!important}
 ''';
@@ -63,7 +65,8 @@ window.__edooObs.observe(document.body,{childList:true,subtree:true});}
 /// Na začátku dokumentu (AT_DOCUMENT_START) ještě nemusí existovat ani
 /// `<html>` – styl se pak vloží, jakmile ho parser vytvoří. Jinak by se
 /// stránka do onLoadStop vykreslila původně bíle (oslňující probliknutí).
-String _styleScript(String css, {required bool dark}) => '''
+String _styleScript(String css, {required bool dark}) =>
+    '''
 (function(){window.__edooDark=$dark;
 function put(){var s=document.getElementById('edoo-klient-style');
 if(!s){s=document.createElement('style');s.id='edoo-klient-style';
@@ -80,11 +83,12 @@ String _jsString(String s) =>
 /// Pojistka: původní stránka Edookitu bez jeho navigace, pro sekce,
 /// které zatím nemají nativní obrazovku.
 class FallbackPage extends ConsumerStatefulWidget {
-  const FallbackPage(
-      {super.key,
-      required this.path,
-      required this.title,
-      this.showAppBar = false});
+  const FallbackPage({
+    super.key,
+    required this.path,
+    required this.title,
+    this.showAppBar = false,
+  });
   final String path;
   final String title;
   final bool showAppBar;
@@ -103,8 +107,10 @@ class _FallbackPageState extends ConsumerState<FallbackPage> {
   void initState() {
     super.initState();
     final host = ref.read(settingsProvider).schoolHost;
-    pushVaultToWebView(host, ref.read(cookieVaultProvider))
-        .whenComplete(() => mounted ? setState(() => _ready = true) : null);
+    pushVaultToWebView(
+      host,
+      ref.read(cookieVaultProvider),
+    ).whenComplete(() => mounted ? setState(() => _ready = true) : null);
   }
 
   bool get _dark => Theme.of(context).brightness == Brightness.dark;
@@ -153,14 +159,16 @@ class _FallbackPageState extends ConsumerState<FallbackPage> {
     if (here != startStr) {
       final host = ref.read(settingsProvider).schoolHost;
       await c.loadUrl(
-          urlRequest: URLRequest(url: WebUri('https://$host${widget.path}')));
+        urlRequest: URLRequest(url: WebUri('https://$host${widget.path}')),
+      );
     } else {
       // Odscrollováno → plynule nahoru; už nahoře → obnovit (zavře i
       // otevřená okna stránky, např. „Informace o hodině“).
       final y = await c.evaluateJavascript(source: 'window.scrollY');
       if (y is num && y > 4) {
         await c.evaluateJavascript(
-            source: "window.scrollTo({top:0,behavior:'smooth'})");
+          source: "window.scrollTo({top:0,behavior:'smooth'})",
+        );
       } else {
         await c.reload();
       }
@@ -192,13 +200,18 @@ class _FallbackPageState extends ConsumerState<FallbackPage> {
               if (!Platform.isWindows) return;
               try {
                 await pushVaultToController(
-                    c, host, ref.read(cookieVaultProvider));
+                  c,
+                  host,
+                  ref.read(cookieVaultProvider),
+                );
               } catch (e) {
                 devLog('fallback: cookies $e');
               }
               await c.loadUrl(
-                  urlRequest:
-                      URLRequest(url: WebUri('https://$host${widget.path}')));
+                urlRequest: URLRequest(
+                  url: WebUri('https://$host${widget.path}'),
+                ),
+              );
             },
             onPermissionRequest: denyPermissions,
             onCreateWindow: blockNewWindows,
@@ -212,7 +225,10 @@ class _FallbackPageState extends ConsumerState<FallbackPage> {
               if (looksLoggedInUrl(url, host)) {
                 try {
                   await syncCookiesFromController(
-                      c, host, ref.read(cookieVaultProvider));
+                    c,
+                    host,
+                    ref.read(cookieVaultProvider),
+                  );
                 } catch (e) {
                   devLog('fallback: sync cookies $e');
                 }
@@ -233,23 +249,27 @@ class _FallbackPageState extends ConsumerState<FallbackPage> {
                   nativeRouteFor(url.path) != null &&
                   url.path != Uri.parse(widget.path).path) {
                 openEdooPath(
-                    context,
-                    url.path + (url.hasQuery ? '?${url.query}' : ''),
-                    widget.title);
+                  context,
+                  url.path + (url.hasQuery ? '?${url.query}' : ''),
+                  widget.title,
+                );
                 return NavigationActionPolicy.CANCEL;
               }
               return NavigationActionPolicy.ALLOW;
             },
           );
-    final body = Stack(children: [
-      Positioned.fill(child: web),
-      if (_progress < 1)
-        Positioned(
+    final body = Stack(
+      children: [
+        Positioned.fill(child: web),
+        if (_progress < 1)
+          Positioned(
             top: 0,
             left: 0,
             right: 0,
-            child: LinearProgressIndicator(value: _progress, minHeight: 2)),
-    ]);
+            child: LinearProgressIndicator(value: _progress, minHeight: 2),
+          ),
+      ],
+    );
     return PopScope(
       canPop: !_canGoBack,
       onPopInvokedWithResult: (didPop, _) {
@@ -257,12 +277,16 @@ class _FallbackPageState extends ConsumerState<FallbackPage> {
       },
       child: Scaffold(
         appBar: widget.showAppBar
-            ? AppBar(title: Text(widget.title), actions: [
-                IconButton(
+            ? AppBar(
+                title: Text(widget.title),
+                actions: [
+                  IconButton(
                     tooltip: 'Obnovit',
                     onPressed: () => _c?.reload(),
-                    icon: const Icon(Icons.refresh)),
-              ])
+                    icon: const Icon(Icons.refresh),
+                  ),
+                ],
+              )
             : null,
         body: SafeArea(child: body),
       ),
