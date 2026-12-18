@@ -31,10 +31,13 @@ class CacheStore {
     await dir.create(recursive: true);
     final f = _file(key);
     // Unikátní dočasný soubor: dva souběžné zápisy téhož klíče se nepoperou.
-    final tmp = File('${f.path}.${DateTime.now().microsecondsSinceEpoch}'
-        '-${_seq++}.tmp');
-    await tmp.writeAsString(jsonEncode(
-        {'fetchedAt': DateTime.now().toIso8601String(), 'json': json}));
+    final tmp = File(
+      '${f.path}.${DateTime.now().microsecondsSinceEpoch}'
+      '-${_seq++}.tmp',
+    );
+    await tmp.writeAsString(
+      jsonEncode({'fetchedAt': DateTime.now().toIso8601String(), 'json': json}),
+    );
     await tmp.rename(f.path);
   }
 

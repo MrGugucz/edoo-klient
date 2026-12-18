@@ -13,10 +13,12 @@ final cookieVaultProvider = Provider<CookieVault>((ref) => SecureCookieVault());
 
 /// Přepisuje se v main() složkou z path_provider.
 final cacheDirProvider = Provider<Directory>(
-    (ref) => throw UnimplementedError('cacheDirProvider není přepsán'));
+  (ref) => throw UnimplementedError('cacheDirProvider není přepsán'),
+);
 
-final cacheStoreProvider =
-    Provider<CacheStore>((ref) => CacheStore(ref.watch(cacheDirProvider)));
+final cacheStoreProvider = Provider<CacheStore>(
+  (ref) => CacheStore(ref.watch(cacheDirProvider)),
+);
 
 class SessionExpiredNotifier extends Notifier<bool> {
   @override
@@ -24,18 +26,22 @@ class SessionExpiredNotifier extends Notifier<bool> {
   void set(bool v) => state = v;
 }
 
-final sessionExpiredProvider =
-    NotifierProvider<SessionExpiredNotifier, bool>(SessionExpiredNotifier.new);
+final sessionExpiredProvider = NotifierProvider<SessionExpiredNotifier, bool>(
+  SessionExpiredNotifier.new,
+);
 
-final fetchQueueProvider = Provider<FetchQueue>((ref) => FetchQueue(
-      onSessionExpired: () =>
-          ref.read(sessionExpiredProvider.notifier).set(true),
-    ));
+final fetchQueueProvider = Provider<FetchQueue>(
+  (ref) => FetchQueue(
+    onSessionExpired: () => ref.read(sessionExpiredProvider.notifier).set(true),
+  ),
+);
 
-final edooClientProvider = Provider<EdooClient>((ref) => EdooClient(
-      host: ref.watch(settingsProvider.select((s) => s.schoolHost)),
-      vault: ref.watch(cookieVaultProvider),
-    ));
+final edooClientProvider = Provider<EdooClient>(
+  (ref) => EdooClient(
+    host: ref.watch(settingsProvider.select((s) => s.schoolHost)),
+    vault: ref.watch(cookieVaultProvider),
+  ),
+);
 
 enum AuthState { unknown, loggedOut, loggedIn }
 
@@ -60,4 +66,6 @@ class AuthNotifier extends Notifier<AuthState> {
   void set(AuthState s) => state = s;
 }
 
-final authProvider = NotifierProvider<AuthNotifier, AuthState>(AuthNotifier.new);
+final authProvider = NotifierProvider<AuthNotifier, AuthState>(
+  AuthNotifier.new,
+);

@@ -97,14 +97,12 @@ extension EdooThemeX on BuildContext {
 ThemeData buildTheme(Brightness b) {
   final dark = b == Brightness.dark;
   final c = dark ? EdooColors.dark : EdooColors.light;
-  final scheme = ColorScheme.fromSeed(
-    seedColor: c.accent,
-    brightness: b,
-  ).copyWith(
-    primary: c.accent,
-    surface: dark ? const Color(0xFF121417) : const Color(0xFFF8FAFA),
-    onSurface: dark ? const Color(0xFFE6E8EB) : const Color(0xFF333333),
-  );
+  final scheme = ColorScheme.fromSeed(seedColor: c.accent, brightness: b)
+      .copyWith(
+        primary: c.accent,
+        surface: dark ? const Color(0xFF121417) : const Color(0xFFF8FAFA),
+        onSurface: dark ? const Color(0xFFE6E8EB) : const Color(0xFF333333),
+      );
   return ThemeData(
     colorScheme: scheme,
     brightness: b,
@@ -127,9 +125,11 @@ ThemeData buildTheme(Brightness b) {
         side: BorderSide(color: c.cardBorder),
       ),
     ),
-    pageTransitionsTheme: const PageTransitionsTheme(builders: {
-      TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
-      TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
-    }),
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+        TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
+      },
+    ),
   );
 }

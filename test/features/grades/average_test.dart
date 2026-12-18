@@ -36,6 +36,21 @@ void main() {
     expect(parseGradeValue(''), isNull);
   });
 
+  test('známky s mínusem a plusem: 1- = 1,25, 2+ = 1,75', () {
+    expect(parseGradeValue('1-'), 1.25);
+    expect(parseGradeValue('2+'), 1.75);
+    expect(parseGradeValue('3-'), 3.25);
+    expect(parseGradeValue(' 4+ '), 3.75);
+  });
+
+  test('popisek známky pro hodnotu (jako na webu)', () {
+    expect(gradeLabel(1), '1');
+    expect(gradeLabel(1.25), '1-');
+    expect(gradeLabel(1.5), '1/2');
+    expect(gradeLabel(1.75), '2+');
+    expect(gradeLabel(5), '5');
+  });
+
   test('vážený průměr ČJL = 1,57 jako v Edookitu', () {
     final s = subj([
       g('1', 0.05),

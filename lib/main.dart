@@ -17,11 +17,13 @@ Future<void> main() async {
   final support = await getApplicationSupportDirectory();
   installErrorReporting(support);
   devLog('main: start, support=${support.path}');
-  runApp(ProviderScope(
-    overrides: [
-      sharedPreferencesProvider.overrideWithValue(prefs),
-      cacheDirProvider.overrideWithValue(Directory('${support.path}/cache')),
-    ],
-    child: const EdooApp(),
-  ));
+  runApp(
+    ProviderScope(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        cacheDirProvider.overrideWithValue(Directory('${support.path}/cache')),
+      ],
+      child: const EdooApp(),
+    ),
+  );
 }

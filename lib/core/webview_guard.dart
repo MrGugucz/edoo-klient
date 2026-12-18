@@ -5,10 +5,14 @@ import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 // Každé webview v aplikaci proto musí mít tyto obsluhy.
 
 Future<PermissionResponse?> denyPermissions(
-        InAppWebViewController _, PermissionRequest req) async =>
-    PermissionResponse(
-        resources: req.resources, action: PermissionResponseAction.DENY);
+  InAppWebViewController _,
+  PermissionRequest req,
+) async => PermissionResponse(
+  resources: req.resources,
+  action: PermissionResponseAction.DENY,
+);
 
 Future<bool?> blockNewWindows(
-        InAppWebViewController _, CreateWindowAction _) async =>
-    false;
+  InAppWebViewController _,
+  CreateWindowAction _,
+) async => false;

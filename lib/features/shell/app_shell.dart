@@ -15,8 +15,12 @@ class _Tab {
 
 const _tabs = [
   _Tab('Přehled', Icons.dashboard_outlined, Icons.dashboard, '/'),
-  _Tab('Rozvrh', Icons.calendar_view_week_outlined, Icons.calendar_view_week,
-      '/timetable/'),
+  _Tab(
+    'Rozvrh',
+    Icons.calendar_view_week_outlined,
+    Icons.calendar_view_week,
+    '/timetable/',
+  ),
   _Tab('Hodnocení', Icons.grade_outlined, Icons.grade, '/evaluation/'),
   _Tab('Schránka', Icons.inbox_outlined, Icons.inbox, '/overview/updates'),
   _Tab('Více', Icons.menu, Icons.menu_open, null),
@@ -34,7 +38,10 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   int _index = 0;
   final _visited = <int>{0};
-  final _navKeys = List.generate(_tabs.length, (_) => GlobalKey<NavigatorState>());
+  final _navKeys = List.generate(
+    _tabs.length,
+    (_) => GlobalKey<NavigatorState>(),
+  );
   final _reselect = List.generate(_tabs.length, (_) => ValueNotifier(0));
 
   @override
@@ -120,9 +127,10 @@ class _AppShellState extends State<AppShell> {
           destinations: [
             for (final t in _tabs)
               NavigationDestination(
-                  icon: Icon(t.icon),
-                  selectedIcon: Icon(t.selectedIcon),
-                  label: t.label),
+                icon: Icon(t.icon),
+                selectedIcon: Icon(t.selectedIcon),
+                label: t.label,
+              ),
           ],
         ),
       ),

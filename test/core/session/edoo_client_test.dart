@@ -33,47 +33,72 @@ void main() {
 
   test('Set-Cookie z odpovědi se uloží do vaultu', () async {
     adapter.on(
-        'GET',
-        '/timetable/',
-        (_) => FakeReply(200, loggedInStub, headers: {
-              'set-cookie': ['b=3; Path=/; HttpOnly'],
-            }));
+      'GET',
+      '/timetable/',
+      (_) => FakeReply(
+        200,
+        loggedInStub,
+        headers: {
+          'set-cookie': ['b=3; Path=/; HttpOnly'],
+        },
+      ),
+    );
     await client.getHtml('/timetable/');
     final cookies = await vault.load();
     expect(cookies.firstWhere((c) => c.name == 'b').value, '3');
     expect(cookies.firstWhere((c) => c.name == 'a').value, '1');
   });
 
-  test('přihlašovací stránka místo obsahu vyhodí SessionExpiredException',
-      () async {
-    adapter.on('GET', '/timetable/',
-        (_) => FakeReply(200, fixture('login_page.html')));
-    expect(client.getHtml('/timetable/'),
-        throwsA(isA<SessionExpiredException>()));
-  });
+  test(
+    'přihlašovací stránka místo obsahu vyhodí SessionExpiredException',
+    () async {
+      adapter.on(
+        'GET',
+        '/timetable/',
+        (_) => FakeReply(200, fixture('login_page.html')),
+      );
+      expect(
+        client.getHtml('/timetable/'),
+        throwsA(isA<SessionExpiredException>()),
+      );
+    },
+  );
 
   test('redirect na Plus4U vyhodí SessionExpiredException', () async {
     adapter.on(
-        'GET',
-        '/timetable/',
-        (_) => FakeReply(302, '', headers: {
-              'location': ['https://uuidentity.plus4u.net/oidc/auth'],
-            }));
-    expect(client.getHtml('/timetable/'),
-        throwsA(isA<SessionExpiredException>()));
+      'GET',
+      '/timetable/',
+      (_) => FakeReply(
+        302,
+        '',
+        headers: {
+          'location': ['https://uuidentity.plus4u.net/oidc/auth'],
+        },
+      ),
+    );
+    expect(
+      client.getHtml('/timetable/'),
+      throwsA(isA<SessionExpiredException>()),
+    );
   });
 
   test('následuje redirect a ukládá cookies z každého kroku', () async {
     adapter.on(
-        'GET',
-        '/timetable/?do=familyTimetable-resetFilter',
-        (_) => FakeReply(302, '', headers: {
-              'location': ['/timetable/'],
-              'set-cookie': ['c=9; Path=/'],
-            }));
+      'GET',
+      '/timetable/?do=familyTimetable-resetFilter',
+      (_) => FakeReply(
+        302,
+        '',
+        headers: {
+          'location': ['/timetable/'],
+          'set-cookie': ['c=9; Path=/'],
+        },
+      ),
+    );
     adapter.on('GET', '/timetable/', (_) => FakeReply(200, loggedInStub));
-    final html =
-        await client.getHtml('/timetable/?do=familyTimetable-resetFilter');
+    final html = await client.getHtml(
+      '/timetable/?do=familyTimetable-resetFilter',
+    );
     expect(html, loggedInStub);
     expect(adapter.log.last.headers['cookie'], contains('c=9'));
   });

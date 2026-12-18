@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../grades/grades_screen.dart';
 import '../timetable/timetable_screen.dart';
 import 'fallback_page.dart';
 
@@ -7,6 +8,8 @@ import 'fallback_page.dart';
 /// bez dotazu.
 final nativeRoutes = <String, WidgetBuilder>{
   '/timetable/': (_) => const TimetableScreen(),
+  '/evaluation/': (_) => const GradesScreen(),
+  '/evaluation/listing': (_) => const GradesScreen(initialListing: true),
 };
 
 String _norm(String path) {
@@ -24,8 +27,11 @@ WidgetBuilder? nativeRouteFor(String path) {
 /// Otevře cestu: nativní obrazovku, pokud existuje, jinak původní web.
 void openEdooPath(BuildContext context, String path, String title) {
   final native = nativeRouteFor(path);
-  Navigator.of(context).push(MaterialPageRoute(
-    builder: native ??
-        (_) => FallbackPage(path: path, title: title, showAppBar: true),
-  ));
+  Navigator.of(context).push(
+    MaterialPageRoute(
+      builder:
+          native ??
+          (_) => FallbackPage(path: path, title: title, showAppBar: true),
+    ),
+  );
 }

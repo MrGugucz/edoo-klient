@@ -105,6 +105,23 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
           appBar: AppBar(
             title: const Text('Rozvrh'),
             actions: [
+              if (_offset != 0)
+                IconButton(
+                  tooltip: 'Dnes',
+                  icon: const Icon(Icons.today),
+                  onPressed: _goToday,
+                ),
+              IconButton(
+                tooltip: mode == _Mode.week ? 'Denní pohled' : 'Týdenní pohled',
+                icon: Icon(
+                  mode == _Mode.week
+                      ? Icons.view_agenda_outlined
+                      : Icons.calendar_view_week,
+                ),
+                onPressed: () => setState(
+                  () => _mode = mode == _Mode.week ? _Mode.day : _Mode.week,
+                ),
+              ),
               IconButton(
                 tooltip: 'Obnovit',
                 icon: const Icon(Icons.refresh),
@@ -119,12 +136,8 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
                 subtitle: _offset.abs() <= 1
                     ? '${_dm(monday)} – ${_dm(friday)}'
                     : null,
-                showToday: _offset != 0,
-                mode: mode,
                 onPrev: () => _step(-1),
                 onNext: () => _step(1),
-                onToday: _goToday,
-                onMode: (m) => setState(() => _mode = m),
               ),
               Expanded(
                 child: PageView.builder(
@@ -155,20 +168,13 @@ class _Header extends StatelessWidget {
   const _Header({
     required this.title,
     required this.subtitle,
-    required this.showToday,
-    required this.mode,
     required this.onPrev,
     required this.onNext,
-    required this.onToday,
-    required this.onMode,
   });
 
   final String title;
   final String? subtitle;
-  final bool showToday;
-  final _Mode mode;
-  final VoidCallback onPrev, onNext, onToday;
-  final ValueChanged<_Mode> onMode;
+  final VoidCallback onPrev, onNext;
 
   @override
   Widget build(BuildContext context) {
@@ -209,25 +215,6 @@ class _Header extends StatelessWidget {
             tooltip: 'Další týden',
             onPressed: onNext,
             icon: const Icon(Icons.chevron_right),
-          ),
-          AnimatedOpacity(
-            opacity: showToday ? 1 : 0,
-            duration: const Duration(milliseconds: 150),
-            child: TextButton(
-              onPressed: showToday ? onToday : null,
-              child: const Text('Dnes'),
-            ),
-          ),
-          const SizedBox(width: 4),
-          SegmentedButton<_Mode>(
-            showSelectedIcon: false,
-            style: const ButtonStyle(visualDensity: VisualDensity.compact),
-            segments: const [
-              ButtonSegment(value: _Mode.week, label: Text('Týden')),
-              ButtonSegment(value: _Mode.day, label: Text('Den')),
-            ],
-            selected: {mode},
-            onSelectionChanged: (s) => onMode(s.first),
           ),
         ],
       ),
@@ -622,21 +609,26 @@ class _Tile extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 4),
-                      Text.rich(
-                        TextSpan(
-                          children: [
-                            TextSpan(
-                              text: l.room ?? '',
-                              style: l.originalRoom != null ? orange : small,
-                            ),
-                            if (l.originalRoom != null)
+                      // Úzká dlaždice: učebna se zkrátí (…), nepřeteče.
+                      Flexible(
+                        child: Text.rich(
+                          TextSpan(
+                            children: [
                               TextSpan(
-                                text: ' ${l.originalRoom}',
-                                style: struck,
+                                text: l.room ?? '',
+                                style: l.originalRoom != null ? orange : small,
                               ),
-                          ],
+                              if (l.originalRoom != null)
+                                TextSpan(
+                                  text: ' ${l.originalRoom}',
+                                  style: struck,
+                                ),
+                            ],
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.end,
                         ),
-                        maxLines: 1,
                       ),
                     ],
                   ),

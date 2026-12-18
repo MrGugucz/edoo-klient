@@ -22,4 +22,5 @@ final menuResourceProvider = Provider<CachedResource<List<MenuItem>>>((ref) {
 });
 
 final menuProvider = StreamProvider<ResourceState<List<MenuItem>>>(
-    (ref) => ref.watch(menuResourceProvider).watch());
+  (ref) => ref.watch(menuResourceProvider).watch(),
+);

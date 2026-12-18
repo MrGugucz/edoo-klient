@@ -16,8 +16,9 @@ void devLog(String msg) {
   debugPrint(msg);
   if (dir == null) return;
   File('$dir/app_debug.log').writeAsStringSync(
-      '${DateTime.now().toIso8601String()} $msg\n',
-      mode: FileMode.append);
+    '${DateTime.now().toIso8601String()} $msg\n',
+    mode: FileMode.append,
+  );
 }
 
 /// Jen v debug režimu: uloží surové HTML stránek pro testovací vzorky.
@@ -27,7 +28,9 @@ Future<void> devDumpIfRequested(EdooClient c) async {
   if (dir == null) return;
   try {
     final cookies = await c.vault.load();
-    devLog('DevDump: start, cookies: ${cookies.map((x) => '${x.name}@${x.domain}').join(', ')}');
+    devLog(
+      'DevDump: start, cookies: ${cookies.map((x) => '${x.name}@${x.domain}').join(', ')}',
+    );
     await Directory(dir).create(recursive: true);
     Future<void> save(String name, String path) async {
       final html = await c.getHtml(path);
@@ -38,12 +41,16 @@ Future<void> devDumpIfRequested(EdooClient c) async {
     await save('dashboard.html', '/');
     await c.getHtml('/timetable/?do=familyTimetable-resetFilter');
     await save('timetable_week.html', '/timetable/');
-    await save('timetable_week_empty.html',
-        '/timetable/?familyTimetable-value=14&do=familyTimetable-changeFilter');
+    await save(
+      'timetable_week_empty.html',
+      '/timetable/?familyTimetable-value=14&do=familyTimetable-changeFilter',
+    );
     await c.getHtml('/timetable/?do=familyTimetable-resetFilter');
     // Týden s akcemi („Událost …“) a jinými typy dlaždic (30. 11. 2026).
-    await save('timetable_week_events.html',
-        '/timetable/?familyTimetable-value=-14&do=familyTimetable-changeFilter');
+    await save(
+      'timetable_week_events.html',
+      '/timetable/?familyTimetable-value=-14&do=familyTimetable-changeFilter',
+    );
     await c.getHtml('/timetable/?do=familyTimetable-resetFilter');
     await save('evaluation_subjects.html', '/evaluation/');
     await save('evaluation_listing.html', '/evaluation/listing');

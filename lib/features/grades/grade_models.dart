@@ -1,11 +1,28 @@
-/// `'1'` → 1, `'2/3'` → 2,5 (půlková), `'N'`/`'Nehodnoceno'`/`''` → null.
+/// `'1'` → 1, `'2/3'` → 2,5 (půlková), `'1-'` → 1,25, `'2+'` → 1,75,
+/// `'N'`/`'Nehodnoceno'`/`''` → null.
 double? parseGradeValue(String raw) {
   final s = raw.trim();
   final half = RegExp(r'^(\d)\s*/\s*(\d)$').firstMatch(s);
   if (half != null) return int.parse(half.group(1)!) + 0.5;
+  final pm = RegExp(r'^(\d)\s*([+-])$').firstMatch(s);
+  if (pm != null) {
+    return int.parse(pm.group(1)!) + (pm.group(2) == '-' ? 0.25 : -0.25);
+  }
   final whole = RegExp(r'^(\d)$').firstMatch(s);
   if (whole != null) return double.parse(whole.group(1)!);
   return null;
+}
+
+/// Hodnota → zápis jako na webu: 1 · 1- · 1/2 · 2+ · 2 …
+String gradeLabel(double v) {
+  final n = v.floor();
+  final f = ((v - n) * 4).round();
+  return switch (f) {
+    1 => '$n-',
+    2 => '$n/${n + 1}',
+    3 => '${n + 1}+',
+    _ => '$n',
+  };
 }
 
 class Grade {

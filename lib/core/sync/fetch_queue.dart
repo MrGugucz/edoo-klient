@@ -37,8 +37,11 @@ class FetchQueue {
     _pump();
   }
 
-  Future<T> run<T>(Future<T> Function() job,
-      {bool stateful = false, Priority priority = Priority.background}) {
+  Future<T> run<T>(
+    Future<T> Function() job, {
+    bool stateful = false,
+    Priority priority = Priority.background,
+  }) {
     final c = Completer<T>();
     final j = _Job(() async {
       try {

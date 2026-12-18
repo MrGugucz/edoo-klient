@@ -10,9 +10,15 @@ void main() {
 
   test('zápis a čtení vrátí stejná data a čas', () async {
     final store = CacheStore(dir);
-    await store.write('timetable:2026-12-14', {'a': 1, 'b': [1, 2]});
+    await store.write('timetable:2026-12-14', {
+      'a': 1,
+      'b': [1, 2],
+    });
     final e = await store.read('timetable:2026-12-14');
-    expect(e!.json, {'a': 1, 'b': [1, 2]});
+    expect(e!.json, {
+      'a': 1,
+      'b': [1, 2],
+    });
     expect(DateTime.now().difference(e.fetchedAt).inSeconds, lessThan(5));
   });
 
