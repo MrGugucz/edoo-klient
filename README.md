@@ -1,28 +1,121 @@
+<div align="center">
+
 # Edoo Klient
 
-Rychlý klient pro školní systém Edookit pro **Android (APK)** a **Windows (EXE)**: tmavý i světlý motiv, okamžité zobrazení z cache, přednačítání rozvrhu a kalkulačka průměru známek.
+**Neoficiální rychlý klient školního systému Edookit pro Android a Windows.**
 
-> **Neoficiální klient, bez vazby na Edookit s.r.o.** Aplikace jen zobrazuje stránky tvé školy jiným způsobem. Přihlašuješ se přímo přes Plus4U ve vestavěném okně a aplikace tvoje heslo ani 2FA kód nikdy nevidí.
+[![CI](https://github.com/MrGugucz/edoo-klient/actions/workflows/ci.yml/badge.svg)](https://github.com/MrGugucz/edoo-klient/actions/workflows/ci.yml)
+[![Nejnovější verze](https://img.shields.io/github/v/release/MrGugucz/edoo-klient?include_prereleases&label=verze)](https://github.com/MrGugucz/edoo-klient/releases)
+![Platformy: Android | Windows](https://img.shields.io/badge/platformy-Android%20%7C%20Windows-3DDC84)
+![Flutter](https://img.shields.io/badge/Flutter-02569B?logo=flutter&logoColor=white)
+
+[Stáhnout](https://github.com/MrGugucz/edoo-klient/releases) ·
+[První spuštění](#první-spuštění) ·
+[Soukromí a bezpečnost](#soukromí-a-bezpečnost) ·
+[Vývoj](#vývoj)
+
+</div>
+
+---
+
+Webové rozhraní Edookitu načítá každou stránku znovu, nemá tmavý režim a k důležitým údajům
+(například vahám známek) se je potřeba proklikat. Edoo Klient zobrazuje stejná data ve vlastním
+nativním rozhraní: **okamžitě z cache**, s tichou obnovou na pozadí a přednačtenými týdny rozvrhu.
+
+> [!NOTE]
+> Jde o **neoficiální** aplikaci, která není nijak spojena se společností Edookit s.r.o.
+> Aplikace pouze jinak zobrazuje stránky vaší školy, ke kterým máte přístup i na webu.
+
+## Funkce
+
+- **Rozvrh** – týdenní mřížka i denní pohled, změny a zrušené hodiny, detail hodiny
+  (učitel, učebna, učivo) bez dalšího načítání. Sousední týdny se přednačítají na pozadí.
+- **Hodnocení** – výpis všech známek včetně vah a přehled po předmětech s váženým průměrem.
+- **Kalkulačka průměru** – přidejte si hypotetické známky a hned uvidíte, jak se změní průměr.
+  Počítá stejným vzorcem jako Edookit.
+- **Okamžité zobrazení** – rozvrh a hodnocení se ukazují z cache a obnovují se na pozadí
+  (stale-while-revalidate).
+- **Světlý a tmavý motiv**, nebo podle systému.
+- **Všechny ostatní sekce** Edookitu jsou dostupné přes záložku *Více* – zatím jako původní
+  stránka školy upravená do vzhledu aplikace (včetně tmavého motivu).
 
 ## Stažení
 
-Hotové soubory jsou v sekci [Releases](../../releases):
+Hotové soubory jsou v sekci [Releases](https://github.com/MrGugucz/edoo-klient/releases):
 
-- `edoo-klient-<verze>.apk` – Android
-- `edoo-klient-<verze>-windows.zip` – Windows (rozbal a spusť `edoo_klient.exe`)
+| Platforma | Soubor | Instalace |
+|-----------|--------|-----------|
+| Android | `edoo-klient-<verze>.apk` | Otevřete soubor v telefonu a povolte instalaci z neznámých zdrojů. |
+| Windows 10/11 | `edoo-klient-<verze>-windows.zip` | Rozbalte a spusťte `edoo_klient.exe`. |
 
 ## První spuštění
 
-1. Zkontroluj adresu školy (výchozí `sos-nmor.edookit.net`).
-2. Klepni na **Přihlásit přes Plus4U** a přihlas se jako na webu, včetně 2FA.
-3. Hotovo. Data se načtou na pozadí a příště se zobrazí okamžitě.
+1. Zkontrolujte adresu školy (výchozí je `sos-nmor.edookit.net`).
+2. Klepněte na **Přihlásit přes Plus4U** a přihlaste se stejně jako na webu, včetně dvoufázového ověření.
+3. Hotovo. Data se načtou na pozadí a při příštím spuštění se zobrazí okamžitě.
+
+## Soukromí a bezpečnost
+
+- Přihlášení probíhá **přímo na stránkách Plus4U** ve vestavěném prohlížeči. Aplikace vaše heslo
+  ani ověřovací kód nikdy nevidí – převezme pouze přihlašovací cookies vaší školy.
+- Cookies se ukládají **šifrovaně** v zabezpečeném úložišti systému.
+- Aplikace sama **neposílá žádnou telemetrii**; rozvrh a hodnocení stahuje přímo ze serveru vaší školy.
+  Sekce zobrazené jako původní stránka Edookitu ale načítají i služby, které používá samotný web
+  (např. Google Analytics a Firebase), stejně jako v prohlížeči.
+- Přihlášení udržuje stejným způsobem jako web a při odhlášení session na serveru ukončí.
+
+## Nastavení
+
+| Volba | Popis |
+|-------|-------|
+| Motiv | Podle systému / Světlý / Tmavý |
+| Smazat uložená data | Vymaže cache; přihlášení zůstane |
+| Záznam chyb | Technický log, který lze zkopírovat a přiložit k nahlášení problému |
 
 ## Vývoj
 
-```
+Potřebujete [Flutter](https://docs.flutter.dev/get-started/install) (stable) a pro sestavení
+pro Windows Visual Studio s úlohou *Vývoj desktopových aplikací v C++*.
+
+```powershell
 flutter pub get
 flutter test
 flutter run -d windows
 ```
 
-Písmo Source Sans 3 © Adobe, licence SIL OFL (`assets/fonts/OFL.txt`).
+### Architektura
+
+| Cesta | Popis |
+|-------|-------|
+| `lib/core/session/` | HTTP klient, šifrované cookies a udržování přihlášení |
+| `lib/core/sync/` | cache, sériová fronta požadavků a stale-while-revalidate |
+| `lib/features/login/` | přihlášení přes Plus4U ve webview |
+| `lib/features/timetable/` | parser a obrazovky rozvrhu |
+| `lib/features/grades/` | parser hodnocení, vážený průměr a kalkulačka |
+| `lib/features/shell/` | navigace, menu *Více* a záložní zobrazení webu |
+| `test/` | jednotkové testy parserů, cache a session nad anonymizovanými vzorky HTML |
+| `docs/` | návrh a plán vývoje |
+
+Edookit nemá veřejné API, aplikace proto stahuje HTML stránky a parsuje je. Přepínání týdnů
+v rozvrhu je na serveru stavové, a proto se týdny stahují sériově přes jednu frontu
+a po přednačtení se filtr vždy vrátí na aktuální týden – web tak uživateli ukazuje to, co čeká.
+
+### Vydání nové verze
+
+GitHub Actions sestaví APK i Windows ZIP a vytvoří release po pushnutí tagu `v*`
+(tag s pomlčkou, např. `v0.2.0-beta`, vyjde jako předběžná verze):
+
+```powershell
+git tag v0.2.0
+git push origin v0.2.0
+```
+
+Pro podepsané APK jsou potřeba secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_STORE_PASSWORD`,
+`ANDROID_KEY_PASSWORD` a `ANDROID_KEY_ALIAS`; bez nich se APK podepíše ladicím klíčem.
+
+## Poděkování
+
+Písmo [Source Sans 3](https://github.com/adobe-fonts/source-sans) © Adobe, licence SIL Open Font
+License ([`assets/fonts/OFL.txt`](assets/fonts/OFL.txt)).
+
+*Názvy Edookit a Plus4U patří jejich vlastníkům. Tento projekt s nimi není nijak spojen.*
