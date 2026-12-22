@@ -5,13 +5,15 @@ import '../core/settings.dart';
 import '../core/sync/cached_resource.dart';
 import '../core/sync/fetch_queue.dart';
 import '../core/sync/preloader.dart';
+import 'dashboard/dashboard_providers.dart';
 import 'grades/grades_repository.dart';
+import 'inbox/inbox_repository.dart';
 import 'shell/menu_provider.dart';
 import 'timetable/timetable_providers.dart';
 import 'timetable/week_order.dart';
 
-/// Pořadí: menu → tento týden → hodnocení → okolní týdny → zbytek školního
-/// roku (šetrně k serveru: s pauzami a jen jednou za půl dne).
+/// Pořadí: Přehled a menu → tento týden → hodnocení → Schránka → okolní
+/// týdny → zbytek školního roku (šetrně k serveru: s pauzami a jen jednou za půl dne).
 final preloaderProvider = Provider<Preloader>((ref) {
   PreloadStep resource(CachedResource<Object?> Function() get) => (_) async {
     final r = get();
@@ -21,11 +23,13 @@ final preloaderProvider = Provider<Preloader>((ref) {
 
   final p = Preloader(
     steps: [
-      resource(() => ref.read(menuResourceProvider)),
+      resource(() => ref.read(dashboardResourceProvider)),
+      resource(() => ref.read(menuResourceProvider)), // obvykle už hotové
       (go) => ref.read(timetableRepositoryProvider).preloadWeeks(const [
         0,
       ], keepGoing: go),
       resource(() => ref.read(gradesResourceProvider)),
+      resource(() => ref.read(inboxRepositoryProvider).received),
       (go) => ref
           .read(timetableRepositoryProvider)
           .preloadWeeks(

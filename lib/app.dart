@@ -10,11 +10,11 @@ import 'core/session/session_recovery.dart';
 import 'core/settings.dart';
 import 'core/theme.dart';
 import 'dev/dev_dump.dart';
+import 'features/dashboard/dashboard_providers.dart';
 import 'features/login/login_screen.dart';
 import 'features/login/login_webview.dart';
 import 'features/preload.dart';
 import 'features/shell/app_shell.dart';
-import 'features/shell/menu_provider.dart';
 import 'features/update/update_controller.dart';
 import 'ui/fade_in.dart';
 
@@ -134,7 +134,7 @@ class _EdooAppState extends ConsumerState<EdooApp> with WidgetsBindingObserver {
     ref.read(pageRefreshProvider.notifier).bump();
     if (checkSession) {
       // Hlavní stránka hned ukáže, jestli přihlášení ještě platí.
-      unawaited(ref.read(menuResourceProvider).refresh(force: true));
+      unawaited(ref.read(dashboardResourceProvider).refresh(force: true));
     }
     _preload();
   }

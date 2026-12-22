@@ -1,0 +1,59 @@
+<!-- Vymyšlený vzorek podle struktury hlavního panelu. Žádná skutečná data. -->
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"></head><body>
+<ul class="main-iconed-menu">
+  <li class="overview"><a href="/" class="overview"><span class="link-text">Hlavní panel</span></a></li>
+  <li class="attendance"><a class="desktop" href="/attendance/"><span class="link-text">Docházka</span></a></li>
+  <li class="materials"><a class="desktop" href="/materials/"><span class="link-text">Výukové materiály</span></a></li>
+</ul>
+<a href="/user/logout" class="logout">Odhlásit se</a>
+<div class="main-widgets">
+  <div class="whats-new-container widget two-column" id="whats-new-container">
+    <div class="whats-new big box">
+      <div class="box-heading clickable">Nepřečtené
+        <a class="unread-count" id="unread-count-container" href="/overview/updates?defaultView=unread">2</a></div>
+      <div class="grid">
+        <div class="item-container" data-amount="1" data-ismessage="0">
+          <a class="item" href="exams/detail?assignment=202"><div class="icon exam"></div><div class="label"><div class="name">Kmitání</div><div class="additional-info">Ing. Bohuslav Smyšlený</div></div></a>
+          <a class="ajax read read-icon" title="Označit jako přečtené" href="/?dashboard-whatsNew-postJson=%7B%22objectId%22%3A202%7D&amp;do=dashboard-whatsNew-markAsRead"></a>
+        </div>
+        <div class="item-container" data-amount="1" data-ismessage="1">
+          <a class="item" href="/messages/detail?message=101"><div class="icon message"></div><div class="label"><div class="name">Výlet do hor</div><div class="additional-info">Mgr. Alena Vzorová</div></div></a>
+          <a class="ajax read read-icon" href="/?dashboard-whatsNew-postJson=%7B%22objectId%22%3A101%7D&amp;do=dashboard-whatsNew-markAsRead"></a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="requires-action-container widget two-column" id="requires-action-container">
+    <div class="requires-action big box"><div class="box-heading">K vyřízení</div>
+      <div class="grid"><div class="item-container"><a class="item" href="/consents/detail?consent=606"><div class="icon consent"></div><div class="label"><div class="name">Souhlas s focením</div><div class="additional-info">Vedení školy</div></div></a></div></div>
+    </div>
+  </div>
+</div>
+<div class="student-container">
+  <div class="evaluation-widget-container"><div class="evaluations scroll-box"><div class="list">
+    <a class="item" href="evaluation/detail?evaluationId=1"><div class="course">DEJ</div><div class="date">3.&thinsp;9.</div><div class="mark"><span class="value level"><span title="Váha: 0.4">1-</span></span></div></a>
+    <a class="item" href="evaluation/detail?evaluationId=2"><div class="course">FYZ</div><div class="date">17.&thinsp;11.</div><div class="mark"><span class="value level"><span style="font-size:140%;font-weight:bold;color:#ea8400">3</span></span></div></a>
+    <a class="item" href="evaluation/detail?evaluationId=404"><div class="course">DEJ</div><div class="date">18.&thinsp;12.</div><div class="mark"><span class="value level"><span title="Váha: 0.4">2+</span></span></div></a>
+  </div></div>
+  <div class="trends-widget-container clickable"><div class="trends">
+    <div class="column" style="height:100%;background-color: #00C5DE;"></div><div class="column" style="height:80%;background-color: #00C5DE;"></div><div class="column" style="height:45%;"></div>
+  </div></div></div>
+  <div class="secondary-widgets"><div class="attendance-container"><div class="attendance box clickable"><div class="box-heading">Docházka</div>
+    <div class="week-overview">
+      <div title="21. 12. Absence" class="day absent">Po</div>
+      <div title="22. 12. Docházka nezaznamenána" class="day not-recorded">Út</div>
+      <div title="23. 12. " class="day">St</div>
+    </div>
+    <div class="attendance-summary"><table><tr>
+      <td title="Absence"><div class="number not-excused">1</div><div class="label">Absence</div></td>
+      <td title="Absence omluvená"><div class="number excused">12</div><div class="label">Absence omluvená</div></td>
+    </tr></table></div></div></div></div>
+  <div class="achievements-widget-container clickable"><div class="achievements box"><div class="recent-achievements-container">
+    <div class="achievement-container">
+      <div class="achievement"><div class="badge course-golden"></div><div class="name">Zlatý žák</div><div class="date">19.&thinsp;6.</div></div>
+      <div class="modal-window-container info"><div class="modal-window achievement-info"><div class="badge detail course-golden"></div><div class="name">Zlatý žák</div><div class="date">19.&thinsp;6.&thinsp;2026</div><div class="xp-gained">50 XP</div><div class="description">Skvělá práce v předmětu.<br><br><b></b><br>Hodnocení: <b></b></div></div></div>
+    </div>
+  </div></div></div>
+</div>
+</body></html>

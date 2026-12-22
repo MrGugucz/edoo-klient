@@ -8,12 +8,17 @@ import 'package:edoo_klient/core/providers.dart';
 import 'package:edoo_klient/core/settings.dart';
 import 'package:edoo_klient/core/sync/cached_resource.dart';
 import 'package:edoo_klient/core/theme.dart';
+import 'package:edoo_klient/features/dashboard/dashboard_parser.dart';
+import 'package:edoo_klient/features/dashboard/dashboard_providers.dart';
+import 'package:edoo_klient/features/dashboard/dashboard_screen.dart';
 import 'package:edoo_klient/features/detail/detail_parser.dart';
 import 'package:edoo_klient/features/detail/detail_screen.dart';
 import 'package:edoo_klient/features/detail/rich_text.dart';
 import 'package:edoo_klient/features/inbox/inbox_parser.dart';
 import 'package:edoo_klient/features/inbox/inbox_repository.dart';
 import 'package:edoo_klient/features/inbox/inbox_screen.dart';
+import 'package:edoo_klient/features/timetable/timetable_models.dart';
+import 'package:edoo_klient/features/timetable/timetable_providers.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -122,6 +127,56 @@ void main() {
     await shot(t, 'schranka', const InboxScreen(), [
       inboxProvider.overrideWith((ref, _) => data(items)),
     ]);
+  });
+
+  testWidgets('přehled', (t) async {
+    final d = parseDashboard(fixture('synthetic/dashboard.html'));
+    final overrides = [
+      dashboardProvider.overrideWith((ref) => data(d)),
+      timetableWeekProvider.overrideWith(
+        (ref, monday) => data(
+          TimetableWeek(
+            monday: monday,
+            periods: const [
+              Period(number: 1, start: '07:30', end: '08:15'),
+              Period(number: 2, start: '08:25', end: '09:10'),
+              Period(number: 3, start: '09:30', end: '10:15'),
+              Period(number: 4, start: '10:25', end: '11:10'),
+            ],
+            days: [
+              for (var i = 0; i < 5; i++)
+                DateTime(monday.year, monday.month, monday.day + i),
+            ],
+            lessons: [
+              for (final (p, s, t, r, x) in const [
+                (1, 'DEJ', 'Vzo', '101', false),
+                (2, 'FYZ', 'Smy', '205', false),
+                (3, 'ZEM', 'Nes', '12', true),
+                (4, 'TEV', 'Vym', 'těl.', false),
+              ])
+                Lesson(
+                  id: '$p',
+                  day: DateTime(2026, 12, 22),
+                  period: p,
+                  subject: s,
+                  teacher: t,
+                  room: r,
+                  cancelled: x,
+                  badges: p == 2 ? const ['Písemka'] : const [],
+                ),
+            ],
+          ),
+        ),
+      ),
+    ];
+    await shot(t, 'prehled', const DashboardScreen(), overrides);
+    await shot(
+      t,
+      'prehled-pc',
+      const DashboardScreen(),
+      overrides,
+      size: const Size(1100, 760),
+    );
   });
 
   for (final n in ['message', 'event']) {

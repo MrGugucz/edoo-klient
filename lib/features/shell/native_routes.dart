@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../dashboard/dashboard_screen.dart';
 import '../detail/detail_screen.dart';
 import '../grades/grades_screen.dart';
 import '../inbox/inbox_repository.dart';
@@ -16,6 +17,7 @@ Widget _detail(String path, String title) =>
     DetailScreen(path: path, title: title);
 
 final nativeRoutes = <String, NativeBuilder>{
+  '/': (_, _) => const DashboardScreen(),
   '/timetable/': (_, _) => const TimetableScreen(),
   '/evaluation/': (_, _) => const GradesScreen(),
   '/evaluation/listing': (_, _) => const GradesScreen(initialListing: true),

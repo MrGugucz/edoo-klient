@@ -348,6 +348,14 @@ class _FallbackPageState extends ConsumerState<FallbackPage> {
                 setState(() => _cover = _Cover.none);
                 return;
               }
+              if (_cover == _Cover.login &&
+                  url.path == '/' &&
+                  _start.path != '/') {
+                // Web se přihlásil sám a skončil na hlavním panelu. Původní
+                // stránka se vrátí, až se obnoví i přihlášení aplikace.
+                if (!ref.read(sessionExpiredProvider)) await _restore();
+                return;
+              }
               if (looksLoggedInUrl(url, host)) {
                 if (isRepeatable(url, host: host)) _returnTo = url;
                 _autoRetried = false;
@@ -394,6 +402,7 @@ class _FallbackPageState extends ConsumerState<FallbackPage> {
               if (url != null &&
                   url.host == host &&
                   action.isForMainFrame &&
+                  _cover == _Cover.none && // ne přesměrování při přihlášení
                   nativeRouteFor(url.path) != null &&
                   url.path != Uri.parse(widget.path).path) {
                 openEdooPath(

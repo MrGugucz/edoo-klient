@@ -75,6 +75,13 @@ class _AppShellState extends ConsumerState<AppShell> {
     );
   }
 
+  bool _selectPath(String path) {
+    final i = _tabs.indexWhere((t) => t.path == path);
+    if (i < 0) return false;
+    if (i != _index) _select(i);
+    return true;
+  }
+
   void _select(int i) {
     if (i == _index) {
       // Znovu klepnuto: nejdřív zavřít podstránky, jinak vrátit obrazovku
@@ -97,6 +104,10 @@ class _AppShellState extends ConsumerState<AppShell> {
 
   @override
   Widget build(BuildContext context) {
+    return TabSwitcher(select: _selectPath, child: _shell(context));
+  }
+
+  Widget _shell(BuildContext context) {
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) async {
