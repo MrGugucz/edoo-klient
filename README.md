@@ -28,13 +28,19 @@ nativním rozhraní: **okamžitě z cache**, s tichou obnovou na pozadí a před
 
 ## Funkce
 
+- **Přehled** – nepřečtené, co je potřeba vyřídit, poslední známky, rozvrh na dnešek,
+  docházka a odznaky na jedné obrazovce.
+- **Schránka** – filtry s počty, hledání, archivace potažením a připnutí. Zprávy, akce, písemky
+  i úkoly mají vlastní detail včetně příloh.
+- **Psaní zpráv a odpovědí** s formátováním a přílohami. Rozepsaný text zůstane uložený
+  a zpráva se nikdy neodešle dvakrát.
 - **Rozvrh** – týdenní mřížka i denní pohled, změny a zrušené hodiny, detail hodiny
   (učitel, učebna, učivo) bez dalšího načítání. Týdny až do konce školního roku se
   přednačítají na pozadí.
 - **Hodnocení** – výpis všech známek včetně vah a přehled po předmětech s váženým průměrem.
 - **Kalkulačka průměru** – přidejte si hypotetické známky a hned uvidíte, jak se změní průměr.
   Počítá stejným vzorcem jako Edookit.
-- **Okamžité zobrazení** – rozvrh a hodnocení se ukazují z cache a obnovují se na pozadí
+- **Okamžité zobrazení** – vše se ukazuje z cache a obnovuje na pozadí
   (stale-while-revalidate).
 - **Funguje i bez připojení** – ukáže naposledy stažená data a kdy se stáhla.
 - **Přihlášení se obnovuje samo**, dokud si vás Plus4U pamatuje.
@@ -111,6 +117,9 @@ flutter run -d windows
 | `lib/features/login/` | přihlášení přes Plus4U ve webview |
 | `lib/features/timetable/` | parser a obrazovky rozvrhu |
 | `lib/features/grades/` | parser hodnocení, vážený průměr a kalkulačka |
+| `lib/features/dashboard/` | Přehled |
+| `lib/features/inbox/`, `detail/` | Schránka, její akce a detaily položek |
+| `lib/features/compose/` | psaní zpráv a odpovědí |
 | `lib/features/update/` | kontrola, ověření a instalace nové verze |
 | `lib/features/shell/` | navigace, menu *Více* a záložní zobrazení webu |
 | `test/` | jednotkové testy parserů, cache a session nad anonymizovanými vzorky HTML |

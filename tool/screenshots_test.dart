@@ -8,6 +8,12 @@ import 'package:edoo_klient/core/providers.dart';
 import 'package:edoo_klient/core/settings.dart';
 import 'package:edoo_klient/core/sync/cached_resource.dart';
 import 'package:edoo_klient/core/theme.dart';
+import 'package:edoo_klient/core/session/edoo_client.dart';
+import 'package:edoo_klient/core/sync/fetch_queue.dart';
+import 'package:edoo_klient/features/compose/compose_controller.dart';
+import 'package:edoo_klient/features/compose/compose_form.dart';
+import 'package:edoo_klient/features/compose/compose_screen.dart';
+import 'package:edoo_klient/features/compose/draft_store.dart';
 import 'package:edoo_klient/features/dashboard/dashboard_parser.dart';
 import 'package:edoo_klient/features/dashboard/dashboard_providers.dart';
 import 'package:edoo_klient/features/dashboard/dashboard_screen.dart';
@@ -27,6 +33,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../test/support/fixtures.dart';
+import '../test/support/memory_vault.dart';
 
 final _out = Directory(Platform.environment['EDOO_SHOTS'] ?? 'build/shots');
 
@@ -67,6 +74,7 @@ void main() {
     _out.createSync(recursive: true);
   });
   setUp(() async {
+    // ignore: invalid_use_of_visible_for_testing_member
     SharedPreferences.setMockInitialValues({});
     prefs = await SharedPreferences.getInstance();
   });
@@ -127,6 +135,30 @@ void main() {
     await shot(t, 'schranka', const InboxScreen(), [
       inboxProvider.overrideWith((ref, _) => data(items)),
     ]);
+  });
+
+  testWidgets('psaní zprávy', (t) async {
+    final c =
+        ComposeController(
+            path: '/messages/new',
+            client: EdooClient(host: 'x.cz', vault: MemoryCookieVault()),
+            queue: FetchQueue(),
+            drafts: DraftStore(prefs),
+            onExpired: () {},
+          )
+          ..form = parseCompose(fixture('synthetic/compose_new.html'))
+          ..phase = ComposePhase.editing
+          ..recipients = {'7'}
+          ..subject = 'Výlet do hor'
+          ..text =
+              'Dobrý den,\n\nmám **dva dotazy** k výletu:\n'
+              '1. V kolik je *sraz*?\n2. Co s sebou?\n\nDěkuji';
+    await shot(
+      t,
+      'zprava',
+      ComposeScreen(path: '/messages/new', controller: c),
+      const [],
+    );
   });
 
   testWidgets('přehled', (t) async {
