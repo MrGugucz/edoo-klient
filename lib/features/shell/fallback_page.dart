@@ -15,6 +15,7 @@ import '../../ui/status_message.dart';
 import '../../dev/dev_dump.dart';
 import '../detail/open_file.dart';
 import '../login/login_webview.dart';
+import 'menu_provider.dart';
 import 'native_routes.dart';
 import 'page_url.dart';
 import 'tab_reselect.dart';
@@ -204,6 +205,27 @@ class _FallbackPageState extends ConsumerState<FallbackPage> {
     }
   }
 
+  /// Chyba 5xx bývá i vypršelé přihlášení. To pozná stažení hlavní stránky;
+  /// po obnovení se tahle stránka načte znovu.
+  void _onServerError(WebResourceRequest req, WebResourceResponse res) {
+    if (!mounted ||
+        !(req.isForMainFrame ?? false) ||
+        (res.statusCode ?? 0) < 500) {
+      return;
+    }
+    devLog('fallback: server ${res.statusCode}');
+    _loadFailed = true;
+    _restoreLimit?.cancel();
+    final host = ref.read(settingsProvider).schoolHost;
+    if (isRepeatable(req.url, method: req.method, host: host)) {
+      _returnTo = req.url;
+      setState(() => _cover = _Cover.failed);
+    } else {
+      setState(() => _cover = _Cover.actionFailed);
+    }
+    unawaited(ref.read(menuResourceProvider).refresh(force: true));
+  }
+
   void _onLoadError(WebResourceRequest req, WebResourceError err) {
     if (!isPageLoadError(req, err) || !mounted) return;
     devLog('fallback: chyba ${err.type} ${err.description}');
@@ -335,6 +357,7 @@ class _FallbackPageState extends ConsumerState<FallbackPage> {
             ),
             onLoadStart: (_, _) => _loadFailed = false,
             onReceivedError: (_, req, err) => _onLoadError(req, err),
+            onReceivedHttpError: (_, req, res) => _onServerError(req, res),
             onPermissionRequest: denyPermissions,
             onCreateWindow: blockNewWindows,
             onProgressChanged: (_, p) {

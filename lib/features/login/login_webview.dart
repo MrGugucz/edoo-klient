@@ -157,6 +157,47 @@ Future<void> pushVaultToWebView(String host, CookieVault vault) async {
   }
 }
 
+/// Zapomene ve webview starou session školy (přihlášení u Plus4U zůstane).
+/// S vypršelou session by i přihlašovací stránka vracela jen chybu 500.
+Future<void> _forgetSchool(InAppWebViewController? c, String host) async {
+  final url = 'https://$host/';
+  try {
+    if (!Platform.isWindows) {
+      await CookieManager.instance().deleteCookies(url: WebUri(url));
+      return;
+    }
+    final res = await c!.callDevToolsProtocolMethod(
+      methodName: 'Network.getCookies',
+      parameters: {
+        'urls': [url],
+      },
+    );
+    for (final k in (((res as Map?)?['cookies'] as List?) ?? const [])) {
+      await c.callDevToolsProtocolMethod(
+        methodName: 'Network.deleteCookies',
+        parameters: {
+          'name': (k as Map)['name'],
+          'domain': k['domain'],
+          'path': k['path'],
+        },
+      );
+    }
+  } catch (e) {
+    devLog('login: mazání staré session $e');
+  }
+}
+
+/// Windows umí cookies měnit až nad vytvořeným webview, proto se tam stránka
+/// otevře ručně až potom.
+Future<void> _openLogin(InAppWebViewController c, String host) async {
+  if (!Platform.isWindows) return;
+  await _forgetSchool(c, host);
+  await c.loadUrl(urlRequest: URLRequest(url: WebUri('https://$host/')));
+}
+
+URLRequest? _loginRequest(String host) =>
+    Platform.isWindows ? null : URLRequest(url: WebUri('https://$host/'));
+
 /// Klepne na „Přihlásit přes Plus4U“ na přihlašovací stránce školy.
 /// Sama stránka se nepřihlásí, ani když si Plus4U uživatele pamatuje.
 class LoginButtonClicker {
@@ -190,6 +231,8 @@ Future<bool> showLoginWebView(
   required String host,
   required CookieVault vault,
 }) async {
+  if (!Platform.isWindows) await _forgetSchool(null, host);
+  if (!context.mounted) return false;
   final ok = await Navigator.of(context).push<bool>(
     MaterialPageRoute(
       fullscreenDialog: true,
@@ -217,8 +260,10 @@ Future<SilentLogin> silentLogin(
   var failed = false;
   var anyPage = false;
   Timer? waitForReturn;
+  if (!Platform.isWindows) await _forgetSchool(null, host);
   final headless = HeadlessInAppWebView(
-    initialUrlRequest: URLRequest(url: WebUri('https://$host/')),
+    initialUrlRequest: _loginRequest(host),
+    onWebViewCreated: (c) => _openLogin(c, host),
     onPermissionRequest: denyPermissions,
     onCreateWindow: blockNewWindows,
     onLoadStart: (_, _) => failed = false,
@@ -323,8 +368,11 @@ class _LoginWebViewPageState extends State<_LoginWebViewPage> {
             : null,
       ),
       body: InAppWebView(
-        initialUrlRequest: URLRequest(url: WebUri('https://${widget.host}/')),
-        onWebViewCreated: (c) => _c = c,
+        initialUrlRequest: _loginRequest(widget.host),
+        onWebViewCreated: (c) {
+          _c = c;
+          _openLogin(c, widget.host);
+        },
         // Nástěnka Edookitu žádá o oprávnění k oznámením (Firebase);
         // bez obsluhy plugin na Windows padá. Oprávnění vždy zamítnout.
         onPermissionRequest: denyPermissions,

@@ -46,7 +46,15 @@ class EdooClient {
   Future<String> getHtml(String pathAndQuery) async {
     var uri = Uri.parse('https://$host').resolve(pathAndQuery);
     for (var i = 0; i <= _maxRedirects; i++) {
-      final res = await _get(uri);
+      final Response<dynamic> res;
+      try {
+        res = await _get(uri);
+      } catch (e) {
+        if (_serverError(e) && await _sessionBroken(uri)) {
+          throw SessionExpiredException();
+        }
+        rethrow;
+      }
       final location = res.headers.value('location');
       if (res.statusCode != null &&
           res.statusCode! >= 300 &&
@@ -175,12 +183,42 @@ class EdooClient {
     await _send(Uri.parse('https://$host/oidc/extendSession'), 'POST');
   }
 
+  static bool _serverError(Object e) =>
+      e is DioException && (e.response?.statusCode ?? 0) >= 500;
+
+  /// Přirozeně vypršelou session Edookit nepřesměruje na přihlášení, ale
+  /// odpovídá na všechno „500 Server Error“. Pozná se podle toho, že nejde
+  /// ani hlavní stránka, ale bez cookies server funguje.
+  Future<bool> _sessionBroken(Uri failed) async {
+    if ((await vault.load()).isEmpty) return false;
+    if (failed.path != '/') {
+      try {
+        await _send(Uri.parse('https://$host/'), 'GET');
+        return false; // rozbitá je jen ta jedna stránka
+      } catch (e) {
+        if (!_serverError(e)) return false;
+      }
+    }
+    try {
+      await _send(
+        Uri.parse('https://$host/user/login'),
+        'GET',
+        anonymous: true,
+      );
+      return true;
+    } catch (_) {
+      return false; // výpadek celého serveru
+    }
+  }
+
   Future<Response<dynamic>> _get(Uri uri) async {
     for (final delay in retryDelays) {
       try {
         return await _send(uri, 'GET');
       } catch (e) {
         if (!isTransientError(e)) rethrow;
+        // Chybu serveru zopakovat jen jednou, bývá pomalá.
+        if (_serverError(e) && delay != retryDelays.first) rethrow;
         await Future<void>.delayed(delay);
       }
     }
@@ -191,10 +229,13 @@ class EdooClient {
     Uri uri,
     String method, {
     Object? data,
+    bool anonymous = false,
   }) async {
-    final cookies = (await vault.load())
-        .where((c) => c.matchesHost(uri.host))
-        .toList();
+    final cookies = [
+      if (!anonymous)
+        for (final c in await vault.load())
+          if (c.matchesHost(uri.host)) c,
+    ];
     final ua = await vault.userAgent();
     final res = await _dio.request<dynamic>(
       uri.toString(),
@@ -211,7 +252,9 @@ class EdooClient {
         },
       ),
     );
-    await _mergeSetCookies(res.headers['set-cookie'] ?? const [], cookies);
+    if (!anonymous) {
+      await _mergeSetCookies(res.headers['set-cookie'] ?? const [], cookies);
+    }
     return res;
   }
 

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:edoo_klient/core/session/cookie_vault.dart';
 import 'package:edoo_klient/core/session/edoo_client.dart';
 import 'package:edoo_klient/core/session/network_error.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -135,5 +136,63 @@ void main() {
     }
     expect(error, isNotNull);
     expect(isOfflineError(error!), isFalse);
+  });
+
+  group('chyba 500 s přihlášením', () {
+    late MemoryCookieVault vault;
+    setUp(() async {
+      vault = MemoryCookieVault();
+      await vault.save([
+        StoredCookie(name: 's', value: 'stara', domain: 'skola.edookit.net'),
+      ]);
+      client = EdooClient(
+        host: 'skola.edookit.net',
+        vault: vault,
+        dio: Dio()..httpClientAdapter = adapter,
+        retryDelays: const [Duration.zero, Duration.zero],
+      );
+    });
+    FakeReply fail(RequestOptions _) => FakeReply(500, 'Server Error');
+
+    test('nejde nic, ale bez cookies ano → vypršelé přihlášení', () async {
+      adapter
+        ..on('GET', '/evaluation/', fail)
+        ..on('GET', '/', fail)
+        ..on(
+          'GET',
+          '/user/login',
+          (_) => FakeReply(
+            200,
+            'login',
+            headers: {
+              'set-cookie': ['s=anonymni; path=/'],
+            },
+          ),
+        );
+      await expectLater(
+        client.getHtml('/evaluation/'),
+        throwsA(isA<SessionExpiredException>()),
+      );
+      final probe = adapter.log.singleWhere((o) => o.uri.path == '/user/login');
+      expect(probe.headers.containsKey('cookie'), isFalse);
+      expect((await vault.load()).single.value, 'stara');
+    });
+
+    test('rozbitá jen jedna stránka → chyba, ne přihlášení', () async {
+      adapter
+        ..on('GET', '/evaluation/', fail)
+        ..on('GET', '/', (_) => FakeReply(200, loggedInStub));
+      await expectLater(
+        client.getHtml('/evaluation/'),
+        throwsA(isA<DioException>()),
+      );
+    });
+
+    test('výpadek celého serveru → chyba, ne přihlášení', () async {
+      adapter
+        ..on('GET', '/', fail)
+        ..on('GET', '/user/login', fail);
+      await expectLater(client.getHtml('/'), throwsA(isA<DioException>()));
+    });
   });
 }
