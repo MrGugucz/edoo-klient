@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:edoo_klient/core/session/edoo_client.dart';
 import 'package:edoo_klient/core/sync/fetch_queue.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -59,21 +61,45 @@ void main() {
     expect(order, ['b1', 'user', 'b2', 'b3']);
   });
 
-  test('vypršení session frontu pozastaví a po resume doběhne', () async {
+  test('po vypršení session úloha počká a po resume se zopakuje', () async {
     var expired = 0;
+    var loggedIn = false;
     final q = FetchQueue(onSessionExpired: () => expired++);
-    await expectLater(
-      q.run(() async => throw SessionExpiredException()),
-      throwsA(isA<SessionExpiredException>()),
-    );
+    final first = q.run(() async {
+      if (!loggedIn) throw SessionExpiredException();
+      return 'data';
+    });
+    await tick();
     expect(q.paused, isTrue);
     expect(expired, 1);
     var ran = false;
     final pending = q.run(() async => ran = true);
     await tick();
     expect(ran, isFalse);
+    loggedIn = true;
     q.resume();
+    expect(await first, 'data');
     await pending;
     expect(ran, isTrue);
+    expect(expired, 1);
   });
+
+  test(
+    'když server odmítá i po novém přihlášení, úloha skončí chybou',
+    () async {
+      late FetchQueue q;
+      var expired = 0;
+      q = FetchQueue(
+        onSessionExpired: () {
+          expired++;
+          scheduleMicrotask(q.resume);
+        },
+      );
+      await expectLater(
+        q.run(() async => throw SessionExpiredException()),
+        throwsA(isA<SessionExpiredException>()),
+      );
+      expect(expired, lessThanOrEqualTo(3));
+    },
+  );
 }

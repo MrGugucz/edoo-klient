@@ -1,14 +1,20 @@
+import 'dart:async';
+
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/providers.dart';
 import 'core/session/keep_alive.dart';
+import 'core/session/session_recovery.dart';
 import 'core/settings.dart';
 import 'core/theme.dart';
 import 'dev/dev_dump.dart';
 import 'features/login/login_screen.dart';
 import 'features/login/login_webview.dart';
+import 'features/preload.dart';
 import 'features/shell/app_shell.dart';
+import 'features/shell/menu_provider.dart';
 
 final navigatorKey = GlobalKey<NavigatorState>();
 
@@ -21,17 +27,29 @@ class EdooApp extends ConsumerStatefulWidget {
 
 class _EdooAppState extends ConsumerState<EdooApp> with WidgetsBindingObserver {
   SessionKeepAlive? _keepAlive;
-  bool _relogging = false;
+  DateTime? _awaySince;
+  StreamSubscription<List<ConnectivityResult>>? _net;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // Připojení se vrátilo → dotáhnout, co chybí nebo zestárlo.
+    _net = Connectivity().onConnectivityChanged.listen((r) {
+      if (r.any((x) => x != ConnectivityResult.none)) _wakeUp();
+    }, onError: (Object e) => devLog('síť: $e'));
+  }
+
+  void _preload() {
+    if (ref.read(authProvider) != AuthState.loggedIn) return;
+    unawaited(ref.read(preloaderProvider).run());
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _net?.cancel();
+    _recovery.stop();
     _keepAlive?.stop();
     super.dispose();
   }
@@ -40,8 +58,20 @@ class _EdooAppState extends ConsumerState<EdooApp> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState s) {
     if (s == AppLifecycleState.resumed) {
       _keepAlive?.start();
-    } else if (s == AppLifecycleState.paused) {
+      final away = _awaySince;
+      _awaySince = null;
+      _wakeUp(
+        checkSession:
+            away != null &&
+            DateTime.now().difference(away) > const Duration(minutes: 5),
+      );
+      return;
+    }
+    _awaySince ??= DateTime.now();
+    if (s == AppLifecycleState.paused) {
       _keepAlive?.stop();
+      _recovery.stop();
+      ref.read(preloaderProvider).cancel();
     }
   }
 
@@ -50,32 +80,45 @@ class _EdooAppState extends ConsumerState<EdooApp> with WidgetsBindingObserver {
     final client = ref.read(edooClientProvider);
     _keepAlive?.stop();
     _keepAlive = SessionKeepAlive(client.extendSession)..start();
-    devDumpIfRequested(client);
+    // Dump (jen vývoj) posouvá stejný filtr týdne na serveru → až po něm.
+    devDumpIfRequested(client).whenComplete(_preload);
   }
 
-  Future<void> _relogin() async {
-    if (_relogging) return;
-    _relogging = true;
-    final host = ref.read(settingsProvider).schoolHost;
-    final vault = ref.read(cookieVaultProvider);
-    final ctx = navigatorKey.currentContext;
-    var ok = false;
-    if (ctx != null) {
-      await pushVaultToWebView(host, vault);
-      if (!ctx.mounted) return;
-      ok = await showLoginWebView(ctx, host: host, vault: vault, silent: true);
-      final ctx2 = navigatorKey.currentContext;
-      if (!ok && ctx2 != null && ctx2.mounted) {
-        ok = await showLoginWebView(ctx2, host: host, vault: vault);
-      }
-    }
-    _relogging = false;
-    if (ok) {
+  /// Vypršelé přihlášení: potichu obnovit, jinak ukázat přihlášení.
+  late final _recovery = SessionRecovery(
+    silent: () => silentLogin(
+      ref.read(settingsProvider).schoolHost,
+      ref.read(cookieVaultProvider),
+    ),
+    interactive: () async {
+      final ctx = navigatorKey.currentContext;
+      if (ctx == null || !ctx.mounted) return false;
+      return showLoginWebView(
+        ctx,
+        host: ref.read(settingsProvider).schoolHost,
+        vault: ref.read(cookieVaultProvider),
+      );
+    },
+    onRecovered: () {
       ref.read(sessionExpiredProvider.notifier).set(false);
       ref.read(fetchQueueProvider).resume();
-    } else {
-      ref.read(authProvider.notifier).set(AuthState.loggedOut);
+      ref.read(preloaderProvider).cancel();
+      _preload();
+      ref.read(pageRefreshProvider.notifier).bump();
+    },
+    onGivenUp: () => ref.read(authProvider.notifier).set(AuthState.loggedOut),
+  );
+
+  /// Aplikace je zase vidět nebo se vrátila síť.
+  void _wakeUp({bool checkSession = false}) {
+    if (ref.read(authProvider) != AuthState.loggedIn) return;
+    if (ref.read(sessionExpiredProvider)) unawaited(_recovery.recover());
+    ref.read(pageRefreshProvider.notifier).bump();
+    if (checkSession) {
+      // Hlavní stránka hned ukáže, jestli přihlášení ještě platí.
+      unawaited(ref.read(menuResourceProvider).refresh(force: true));
     }
+    _preload();
   }
 
   @override
@@ -84,10 +127,13 @@ class _EdooAppState extends ConsumerState<EdooApp> with WidgetsBindingObserver {
     final auth = ref.watch(authProvider);
     ref.listen(authProvider, (prev, next) {
       if (next == AuthState.loggedIn) _onLoggedIn();
-      if (next == AuthState.loggedOut) _keepAlive?.stop();
+      if (next == AuthState.loggedOut) {
+        _keepAlive?.stop();
+        ref.read(preloaderProvider).cancel();
+      }
     });
     ref.listen(sessionExpiredProvider, (prev, next) {
-      if (next) _relogin();
+      if (next) unawaited(_recovery.recover());
     });
     return MaterialApp(
       title: 'Edoo Klient',

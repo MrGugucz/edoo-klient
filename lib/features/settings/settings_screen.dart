@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -5,6 +7,7 @@ import '../../core/error_report.dart';
 import '../../core/providers.dart';
 import '../../core/settings.dart';
 import '../../core/theme.dart';
+import '../preload.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -58,7 +61,9 @@ class SettingsScreen extends ConsumerWidget {
             title: const Text('Smazat uložená data'),
             subtitle: const Text('Přihlášení zůstane, data se stáhnou znovu.'),
             onTap: () async {
-              await ref.read(cacheStoreProvider).clear();
+              final preloader = ref.read(preloaderProvider)..cancel();
+              await ref.read(localDataProvider).clear();
+              unawaited(preloader.run());
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text('Uložená data smazána')),

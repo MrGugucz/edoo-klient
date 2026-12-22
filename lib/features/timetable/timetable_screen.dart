@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/sync/cached_resource.dart';
 import '../../core/theme.dart';
 import '../../ui/skeleton.dart';
+import '../../ui/status_message.dart';
 import '../../ui/sync_bar.dart';
 import '../shell/native_routes.dart';
 import '../shell/tab_reselect.dart';
@@ -41,15 +42,6 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
   ValueListenable<int>? _reselect;
 
   int get _offset => _page - _origin;
-
-  @override
-  void initState() {
-    super.initState();
-    // Přednačtení okolních týdnů (jednou za běh aplikace).
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => ref.read(timetablePreloadProvider),
-    );
-  }
 
   @override
   void didChangeDependencies() {
@@ -246,16 +238,17 @@ class _WeekPage extends ConsumerWidget {
       final failed =
           st != null && !st.refreshing && (st.offline || st.error != null);
       content = failed
-          ? _Message(
-              icon: Icons.cloud_off,
-              text: st.offline
-                  ? 'Nelze se připojit'
-                  : 'Rozvrh se nepodařilo načíst',
-              action: () => repo.fetchWeek(offset, force: true),
+          ? LoadFailed(
+              state: st,
+              errorText: 'Rozvrh se nepodařilo načíst',
+              onRetry: () => repo.fetchWeek(offset, force: true),
             )
           : const _GridSkeleton();
     } else if (week.lessons.isEmpty) {
-      content = const _Message(icon: Icons.beach_access, text: 'Žádné hodiny');
+      content = const StatusMessage(
+        icon: Icons.beach_access,
+        text: 'Žádné hodiny',
+      );
     } else {
       content = mode == _Mode.week
           ? _WeekGrid(week: week)
@@ -280,38 +273,6 @@ class _WeekPage extends ConsumerWidget {
       ],
     );
   }
-}
-
-class _Message extends StatelessWidget {
-  const _Message({required this.icon, required this.text, this.action});
-  final IconData icon;
-  final String text;
-  final VoidCallback? action;
-
-  @override
-  Widget build(BuildContext context) => ListView(
-    children: [
-      const SizedBox(height: 80),
-      Icon(icon, size: 40, color: context.edoo.muted),
-      const SizedBox(height: 12),
-      Center(
-        child: Text(
-          text,
-          style: TextStyle(fontSize: 16, color: context.edoo.muted),
-        ),
-      ),
-      if (action != null)
-        Center(
-          child: Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: FilledButton.tonal(
-              onPressed: action,
-              child: const Text('Zkusit znovu'),
-            ),
-          ),
-        ),
-    ],
-  );
 }
 
 class _GridSkeleton extends StatelessWidget {

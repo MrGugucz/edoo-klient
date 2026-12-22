@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/sync/cached_resource.dart';
 import '../../core/theme.dart';
 import '../../ui/skeleton.dart';
+import '../../ui/status_message.dart';
 import '../../ui/sync_bar.dart';
 import '../shell/tab_reselect.dart';
 import 'add_grade_sheet.dart';
@@ -67,27 +68,10 @@ class _GradesScreenState extends ConsumerState<GradesScreen> {
       final failed =
           st != null && !st.refreshing && (st.offline || st.error != null);
       body = failed
-          ? ListView(
-              children: [
-                const SizedBox(height: 80),
-                Icon(Icons.cloud_off, size: 40, color: context.edoo.muted),
-                const SizedBox(height: 12),
-                Center(
-                  child: Text(
-                    st.offline
-                        ? 'Nelze se připojit'
-                        : 'Hodnocení se nepodařilo načíst',
-                    style: TextStyle(color: context.edoo.muted),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Center(
-                  child: FilledButton.tonal(
-                    onPressed: () => resource.refresh(force: true),
-                    child: const Text('Zkusit znovu'),
-                  ),
-                ),
-              ],
+          ? LoadFailed(
+              state: st,
+              errorText: 'Hodnocení se nepodařilo načíst',
+              onRetry: () => resource.refresh(force: true),
             )
           : Skeleton(
               child: ListView(

@@ -136,7 +136,6 @@ void main() {
       );
       await pump(t, e.value, const TimetableScreen(), [
         timetableRepositoryProvider.overrideWithValue(repo),
-        timetablePreloadProvider.overrideWith((ref) async {}),
         timetableWeekProvider.overrideWith(
           (ref, offset) => Stream.value(
             ResourceState(data: week, fetchedAt: DateTime.now()),

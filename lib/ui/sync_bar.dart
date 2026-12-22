@@ -3,7 +3,13 @@ import 'package:material_ui/material_ui.dart';
 import '../core/sync/cached_resource.dart';
 import '../core/theme.dart';
 
-String _hm(DateTime t) => '${t.hour}:${t.minute.toString().padLeft(2, '0')}';
+/// Kdy se data stáhla: dnes „14:05“, jinak i s datem „17. 12. 14:05“.
+String dataAge(DateTime t, {DateTime? now}) {
+  final n = now ?? DateTime.now();
+  final hm = '${t.hour}:${t.minute.toString().padLeft(2, '0')}';
+  final today = t.year == n.year && t.month == n.month && t.day == n.day;
+  return today ? hm : '${t.day}. ${t.month}. $hm';
+}
 
 /// Tenká linka nahoře během obnovy na pozadí; štítek, když jsou data
 /// jen z paměti (offline) nebo obnova selhala.
@@ -20,11 +26,11 @@ class SyncBar extends StatelessWidget {
       if (s.offline) {
         note = s.fetchedAt == null
             ? 'Offline'
-            : 'Offline · data z ${_hm(s.fetchedAt!)}';
+            : 'Offline · data z ${dataAge(s.fetchedAt!)}';
       } else if (s.error != null) {
         note =
             'Nepodařilo se obnovit · data z '
-            '${s.fetchedAt == null ? '?' : _hm(s.fetchedAt!)}';
+            '${s.fetchedAt == null ? '?' : dataAge(s.fetchedAt!)}';
       }
     }
     return Column(

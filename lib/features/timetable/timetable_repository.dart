@@ -92,15 +92,39 @@ class TimetableRepository {
     if (priority == Priority.user) _scheduleIdleReset();
   }
 
-  /// Postupně načte týdny (přeskočí čerstvé) a nakonec vrátí filtr serveru
-  /// na aktuální týden – i když něco selže.
-  Future<void> preloadWeeks(List<int> offsets) async {
+  /// Postupně načte týdny (přeskočí mladší než [maxAge]) a nakonec vrátí
+  /// filtr serveru na aktuální týden – i když něco selže. Mezi staženými
+  /// týdny čeká [pause]. Vrací false, když skončilo dřív (offline, zastaveno
+  /// přes [keepGoing], opakované chyby).
+  Future<bool> preloadWeeks(
+    List<int> offsets, {
+    Future<bool> Function()? keepGoing,
+    Duration pause = Duration.zero,
+    Duration? maxAge,
+  }) async {
+    var offline = false;
+    var failures = 0;
     try {
       for (final o in offsets) {
-        await _resource(mondayFor(o)).refresh(priority: Priority.background);
+        if (keepGoing != null && !await keepGoing()) return false;
+        final r = _resource(mondayFor(o));
+        final started = DateTime.now();
+        await r.refresh(priority: Priority.background, maxAge: maxAge);
+        if (r.state.offline) {
+          offline = true;
+          return false;
+        }
+        failures = r.state.error == null ? 0 : failures + 1;
+        if (failures >= 2) return false;
+        // Z cache se nic nestahovalo → není na co čekat.
+        final downloaded = !(r.state.fetchedAt ?? started).isBefore(started);
+        if (pause > Duration.zero && downloaded) {
+          await Future<void>.delayed(pause);
+        }
       }
+      return true;
     } finally {
-      await _resetIfShifted(Priority.background);
+      if (!offline) await _resetIfShifted(Priority.background);
     }
   }
 

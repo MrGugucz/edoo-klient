@@ -75,4 +75,22 @@ void main() {
     await r.refresh(force: true);
     expect(calls, 1);
   });
+
+  test(
+    'po neúspěšné obnově se zkusí znovu, i když jsou data čerstvá',
+    () async {
+      await cache.write('k', 'A');
+      var offline = true;
+      final r = res(() async {
+        if (offline) throw const SocketException('x');
+        return 'B';
+      });
+      await r.refresh(force: true);
+      expect(r.state.offline, isTrue);
+      offline = false;
+      await r.refresh();
+      expect(r.state.data, 'B');
+      expect(r.state.offline, isFalse);
+    },
+  );
 }

@@ -1,6 +1,9 @@
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 import 'package:edoo_klient/core/session/cookie_vault.dart';
 import 'package:edoo_klient/core/session/edoo_client.dart';
+import 'package:edoo_klient/core/sync/cached_resource.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_adapter.dart';
@@ -11,9 +14,10 @@ void main() {
   late FakeAdapter adapter;
   late MemoryCookieVault vault;
   late EdooClient client;
+  late Dio dio;
 
   setUp(() async {
-    final dio = Dio(BaseOptions(baseUrl: 'https://skola.edookit.net'));
+    dio = Dio(BaseOptions(baseUrl: 'https://skola.edookit.net'));
     adapter = FakeAdapter();
     dio.httpClientAdapter = adapter;
     vault = MemoryCookieVault();
@@ -107,5 +111,70 @@ void main() {
     adapter.on('POST', '/oidc/extendSession', (_) => FakeReply(200, '{}'));
     await client.extendSession();
     expect(adapter.log.single.method, 'POST');
+  });
+
+  test('mrtvé spojení po probuzení: GET se zopakuje', () async {
+    var n = 0;
+    adapter.on('GET', '/', (_) {
+      if (++n < 3) throw const HttpException('Connection closed');
+      return FakeReply(200, loggedInStub);
+    });
+    final c = EdooClient(
+      host: 'skola.edookit.net',
+      vault: vault,
+      dio: dio,
+      retryDelays: const [Duration.zero, Duration.zero],
+    );
+    expect(await c.getHtml('/'), loggedInStub);
+    expect(n, 3);
+  });
+
+  test('trvalý výpadek se po pokusech ohlásí jako offline', () async {
+    var n = 0;
+    adapter.on('GET', '/', (_) {
+      n++;
+      throw const SocketException('x');
+    });
+    final c = EdooClient(
+      host: 'skola.edookit.net',
+      vault: vault,
+      dio: dio,
+      retryDelays: const [Duration.zero, Duration.zero],
+    );
+    await expectLater(c.getHtml('/'), throwsA(predicate(isOfflineError)));
+    expect(n, 3);
+  });
+
+  test('odeslání formuláře se nikdy neopakuje', () async {
+    var n = 0;
+    adapter.on('POST', '/x', (_) {
+      n++;
+      throw const HttpException('Connection closed');
+    });
+    final c = EdooClient(
+      host: 'skola.edookit.net',
+      vault: vault,
+      dio: dio,
+      retryDelays: const [Duration.zero, Duration.zero],
+    );
+    await expectLater(c.postForm('/x', {}), throwsA(anything));
+    expect(n, 1);
+  });
+
+  test('opožděná odpověď staré session nepřepíše nové přihlášení', () async {
+    adapter.on('GET', '/', (_) {
+      vault.save([
+        StoredCookie(name: 'a', value: 'nova', domain: 'skola.edookit.net'),
+      ]);
+      return FakeReply(
+        200,
+        loggedInStub,
+        headers: {
+          'set-cookie': ['a=anonymni; path=/'],
+        },
+      );
+    });
+    await client.getHtml('/');
+    expect((await vault.load()).single.value, 'nova');
   });
 }

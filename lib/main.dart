@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app.dart';
 import 'core/error_report.dart';
 import 'core/providers.dart';
+import 'core/session/cookie_vault.dart';
 import 'core/settings.dart';
 import 'dev/dev_dump.dart';
 
@@ -17,6 +18,7 @@ Future<void> main() async {
   final support = await getApplicationSupportDirectory();
   installErrorReporting(support);
   devLog('main: start, support=${support.path}');
+  await devExpireSessionIfRequested(SecureCookieVault());
   runApp(
     ProviderScope(
       overrides: [

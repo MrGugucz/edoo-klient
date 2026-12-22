@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 
 import '../../features/login/login_detector.dart';
 import 'cookie_vault.dart';
+import 'network_error.dart';
 
 class SessionExpiredException implements Exception {
   @override
@@ -11,19 +12,39 @@ class SessionExpiredException implements Exception {
 /// HTTP klient pro stránky školy. Cookies drží v [CookieVault], redirecty
 /// prochází ručně, aby se neztratily cookies z mezikroků.
 class EdooClient {
-  EdooClient({required this.host, required this.vault, Dio? dio})
-    : _dio = dio ?? Dio(BaseOptions(baseUrl: 'https://$host'));
+  EdooClient({
+    required this.host,
+    required this.vault,
+    Dio? dio,
+    this.retryDelays = const [
+      Duration(milliseconds: 400),
+      Duration(milliseconds: 1500),
+    ],
+  }) : _dio =
+           dio ??
+           Dio(
+             BaseOptions(
+               baseUrl: 'https://$host',
+               // Bez limitu by zaseknuté spojení blokovalo frontu napořád.
+               connectTimeout: const Duration(seconds: 15),
+               receiveTimeout: const Duration(seconds: 30),
+             ),
+           );
 
   final String host;
   final CookieVault vault;
   final Dio _dio;
+
+  /// Pauzy před opakováním GET při chybě spojení. Po probuzení telefonu
+  /// bývá první spojení mrtvé, i když síť funguje.
+  final List<Duration> retryDelays;
 
   static const _maxRedirects = 5;
 
   Future<String> getHtml(String pathAndQuery) async {
     var uri = Uri.parse('https://$host').resolve(pathAndQuery);
     for (var i = 0; i <= _maxRedirects; i++) {
-      final res = await _send(uri, 'GET');
+      final res = await _get(uri);
       final location = res.headers.value('location');
       if (res.statusCode != null &&
           res.statusCode! >= 300 &&
@@ -59,6 +80,18 @@ class EdooClient {
     await _send(Uri.parse('https://$host/oidc/extendSession'), 'POST');
   }
 
+  Future<Response<dynamic>> _get(Uri uri) async {
+    for (final delay in retryDelays) {
+      try {
+        return await _send(uri, 'GET');
+      } catch (e) {
+        if (!isTransientError(e)) rethrow;
+        await Future<void>.delayed(delay);
+      }
+    }
+    return _send(uri, 'GET');
+  }
+
   Future<Response<dynamic>> _send(
     Uri uri,
     String method, {
@@ -87,19 +120,28 @@ class EdooClient {
         },
       ),
     );
-    await _mergeSetCookies(res.headers['set-cookie'] ?? const []);
+    await _mergeSetCookies(res.headers['set-cookie'] ?? const [], cookies);
     return res;
   }
 
-  Future<void> _mergeSetCookies(List<String> headers) async {
+  /// [sent] = cookies, se kterými požadavek odešel. Když mezitím proběhlo
+  /// nové přihlášení, opožděná odpověď staré session ho nesmí přepsat.
+  Future<void> _mergeSetCookies(
+    List<String> headers,
+    List<StoredCookie> sent,
+  ) async {
     if (headers.isEmpty) return;
     final current = await vault.load();
+    String? valueIn(List<StoredCookie> l, String name) =>
+        l.where((c) => c.name == name).firstOrNull?.value;
+    final before = {for (final c in current) c.name: c.value};
     for (final h in headers) {
       final parts = h.split(';');
       final kv = parts.first.split('=');
       if (kv.length < 2) continue;
       final name = kv.first.trim();
       final value = kv.sublist(1).join('=').trim();
+      if (before[name] != valueIn(sent, name)) continue;
       current.removeWhere((c) => c.name == name);
       current.add(
         StoredCookie(

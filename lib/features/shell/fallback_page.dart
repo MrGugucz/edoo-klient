@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/providers.dart';
 import '../../core/settings.dart';
 import '../../core/webview_guard.dart';
+import '../../ui/status_message.dart';
 import '../../dev/dev_dump.dart';
 import '../login/login_webview.dart';
 import 'native_routes.dart';
@@ -80,6 +81,8 @@ if(document.body)window.__edooKeep();else document.addEventListener('DOMContentL
 String _jsString(String s) =>
     "'${s.replaceAll('\\', '\\\\').replaceAll("'", "\\'").replaceAll('\n', ' ')}'";
 
+enum _Cover { none, restoring, login, failed }
+
 /// Pojistka: původní stránka Edookitu bez jeho navigace, pro sekce,
 /// které zatím nemají nativní obrazovku.
 class FallbackPage extends ConsumerStatefulWidget {
@@ -102,6 +105,14 @@ class _FallbackPageState extends ConsumerState<FallbackPage> {
   double _progress = 0;
   bool _canGoBack = false;
   bool _ready = false;
+
+  /// Co zakrývá web: nic / obnovuje se / nejde načíst.
+  _Cover _cover = _Cover.none;
+  bool _loadFailed = false;
+  bool _autoRetried = false;
+
+  /// Kam se vrátit po obnovení přihlášení nebo připojení.
+  WebUri? _returnTo;
 
   @override
   void initState() {
@@ -127,6 +138,40 @@ class _FallbackPageState extends ConsumerState<FallbackPage> {
   }
 
   ValueListenable<int>? _reselect;
+
+  WebUri get _start =>
+      WebUri('https://${ref.read(settingsProvider).schoolHost}${widget.path}');
+
+  /// Znovu načte stránku, na které to skončilo (nebo výchozí).
+  Future<void> _restore() async {
+    final c = _c;
+    if (c == null || !mounted) return;
+    setState(() => _cover = _Cover.restoring);
+    if (Platform.isWindows) {
+      try {
+        await pushVaultToController(
+          c,
+          ref.read(settingsProvider).schoolHost,
+          ref.read(cookieVaultProvider),
+        );
+      } catch (e) {
+        devLog('fallback: cookies $e');
+      }
+    }
+    await c.loadUrl(urlRequest: URLRequest(url: _returnTo ?? _start));
+  }
+
+  void _onLoadError(WebResourceRequest req, WebResourceError err) {
+    if (!isPageLoadError(req, err) || !mounted) return;
+    devLog('fallback: chyba ${err.type} ${err.description}');
+    _loadFailed = true;
+    _returnTo = req.url;
+    // První chyba po probuzení bývá jen mrtvé spojení → jednou zkusit samo.
+    final retry = !_autoRetried;
+    _autoRetried = true;
+    setState(() => _cover = retry ? _Cover.restoring : _Cover.failed);
+    if (retry) Future.delayed(const Duration(milliseconds: 1500), _restore);
+  }
 
   @override
   void didChangeDependencies() {
@@ -179,6 +224,12 @@ class _FallbackPageState extends ConsumerState<FallbackPage> {
   Widget build(BuildContext context) {
     final host = ref.watch(settingsProvider.select((s) => s.schoolHost));
     final bg = Theme.of(context).colorScheme.surface;
+    ref.listen(pageRefreshProvider, (_, _) {
+      final expired = ref.read(sessionExpiredProvider);
+      if (_cover == _Cover.failed || (_cover == _Cover.login && !expired)) {
+        _restore();
+      }
+    });
     final web = !_ready
         ? ColoredBox(color: bg)
         : InAppWebView(
@@ -213,6 +264,8 @@ class _FallbackPageState extends ConsumerState<FallbackPage> {
                 ),
               );
             },
+            onLoadStart: (_, _) => _loadFailed = false,
+            onReceivedError: (_, req, err) => _onLoadError(req, err),
             onPermissionRequest: denyPermissions,
             onCreateWindow: blockNewWindows,
             onProgressChanged: (_, p) {
@@ -221,8 +274,15 @@ class _FallbackPageState extends ConsumerState<FallbackPage> {
             onLoadStop: (c, url) async {
               _applyStyle();
               devLog('fallback: načteno ${url?.host}${url?.path}');
-              if (url == null || url.host != host) return;
+              if (!mounted || _loadFailed || url == null) return;
+              if (url.host != host) {
+                setState(() => _cover = _Cover.none);
+                return;
+              }
               if (looksLoggedInUrl(url, host)) {
+                _returnTo = url;
+                _autoRetried = false;
+                setState(() => _cover = _Cover.none);
                 try {
                   await syncCookiesFromController(
                     c,
@@ -234,6 +294,7 @@ class _FallbackPageState extends ConsumerState<FallbackPage> {
                 }
               } else if (url.path.startsWith('/user/login')) {
                 devLog('fallback: web chce přihlášení');
+                setState(() => _cover = _Cover.login);
                 ref.read(sessionExpiredProvider.notifier).set(true);
               }
             },
@@ -261,6 +322,24 @@ class _FallbackPageState extends ConsumerState<FallbackPage> {
     final body = Stack(
       children: [
         Positioned.fill(child: web),
+        if (_cover != _Cover.none)
+          Positioned.fill(
+            child: ColoredBox(
+              color: bg,
+              child: switch (_cover) {
+                _Cover.failed => StatusMessage(
+                  icon: Icons.cloud_off,
+                  text: 'Nelze se připojit',
+                  onRetry: _restore,
+                ),
+                _Cover.login => const StatusMessage(
+                  icon: Icons.lock_clock_outlined,
+                  text: 'Obnovuji přihlášení…',
+                ),
+                _ => null,
+              },
+            ),
+          ),
         if (_progress < 1)
           Positioned(
             top: 0,

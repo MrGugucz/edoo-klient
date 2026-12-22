@@ -9,13 +9,17 @@ class _Job {
   _Job(this.run, this.stateful);
   final Future<void> Function() run;
   final bool stateful;
+
+  /// Kolikrát úlohu odmítl server kvůli přihlášení.
+  int rejected = 0;
 }
 
 /// Fronta požadavků na server.
 ///
 /// Stavové úlohy (posun týdne rozvrhu, změna školního roku) běží výhradně
 /// po jedné. Nestavové běží paralelně nejvýš [poolSize]. Úlohy uživatele
-/// předbíhají úlohy na pozadí. Při vypršení session se fronta pozastaví.
+/// předbíhají úlohy na pozadí. Při vypršení session se fronta pozastaví,
+/// úloha zůstane první na řadě a po novém přihlášení se zopakuje.
 class FetchQueue {
   FetchQueue({this.poolSize = 3, this.onSessionExpired});
 
@@ -43,7 +47,9 @@ class FetchQueue {
     Priority priority = Priority.background,
   }) {
     final c = Completer<T>();
-    final j = _Job(() async {
+    final q = priority == Priority.user ? _user : _background;
+    late final _Job j;
+    j = _Job(() async {
       try {
         c.complete(await job());
       } on SessionExpiredException catch (e, st) {
@@ -51,12 +57,17 @@ class FetchQueue {
           _paused = true;
           onSessionExpired?.call();
         }
-        c.completeError(e, st);
+        // Ani čerstvé přihlášení nepomohlo → neopakovat donekonečna.
+        if (++j.rejected >= 3) {
+          c.completeError(e, st);
+        } else {
+          q.addFirst(j);
+        }
       } catch (e, st) {
         c.completeError(e, st);
       }
     }, stateful);
-    (priority == Priority.user ? _user : _background).add(j);
+    q.add(j);
     _pump();
     return c.future;
   }

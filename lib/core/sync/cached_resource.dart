@@ -1,10 +1,10 @@
 import 'dart:async';
-import 'dart:io';
 
-import 'package:dio/dio.dart';
-
+import '../session/network_error.dart';
 import 'cache_store.dart';
 import 'fetch_queue.dart';
+
+export '../session/network_error.dart' show isOfflineError;
 
 class ResourceState<T> {
   const ResourceState({
@@ -36,13 +36,6 @@ class ResourceState<T> {
     error: clearError ? null : (error ?? this.error),
   );
 }
-
-bool isOfflineError(Object e) =>
-    e is SocketException ||
-    (e is DioException &&
-        (e.type == DioExceptionType.connectionError ||
-            e.type == DioExceptionType.connectionTimeout ||
-            e.error is SocketException));
 
 /// Data okamžitě z cache, obnova na pozadí (stale-while-revalidate).
 class CachedResource<T> {
@@ -76,16 +69,19 @@ class CachedResource<T> {
   Stream<ResourceState<T>> watch() async* {
     await _ensureLoaded();
     final stream = _controller.stream;
-    final needs = _isStale;
+    final needs = _isStale(maxAge);
     if (needs) _emit(state.copyWith(refreshing: true));
     yield state;
     if (needs) unawaited(refresh(force: true, priority: Priority.user));
     yield* stream;
   }
 
-  bool get _isStale =>
-      _state?.fetchedAt == null ||
-      DateTime.now().difference(_state!.fetchedAt!) >= maxAge;
+  /// Po neúspěšné obnově se zkouší znovu bez ohledu na stáří dat.
+  bool _isStale(Duration maxAge) =>
+      state.fetchedAt == null ||
+      state.offline ||
+      state.error != null ||
+      DateTime.now().difference(state.fetchedAt!) >= maxAge;
 
   Future<void> _ensureLoaded() => _loading ??= () async {
     final e = await cache.read(key);
@@ -110,9 +106,10 @@ class CachedResource<T> {
   Future<void> refresh({
     bool force = false,
     Priority priority = Priority.user,
+    Duration? maxAge,
   }) async {
     await _ensureLoaded();
-    if (!force && !_isStale) return;
+    if (!force && !_isStale(maxAge ?? this.maxAge)) return;
     return _inFlight ??= _doRefresh(priority)
         .whenComplete(() => _inFlight = null);
   }

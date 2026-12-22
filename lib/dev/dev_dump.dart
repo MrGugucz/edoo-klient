@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
+import '../core/session/cookie_vault.dart';
 import '../core/session/edoo_client.dart';
 
 String? get _dumpDir {
@@ -58,4 +59,15 @@ Future<void> devDumpIfRequested(EdooClient c) async {
   } catch (e, st) {
     devLog('DevDump: CHYBA $e\n$st');
   }
+}
+
+/// Jen v debug režimu s EDOO_EXPIRE=1: zneplatní uložené cookies, aby šlo
+/// vyzkoušet obnovu přihlášení bez čekání na vypršení.
+Future<void> devExpireSessionIfRequested(CookieVault vault) async {
+  if (!kDebugMode || Platform.environment['EDOO_EXPIRE'] != '1') return;
+  await vault.save([
+    for (final c in await vault.load())
+      StoredCookie(name: c.name, value: 'expired', domain: c.domain),
+  ]);
+  devLog('dev: cookies zneplatněny');
 }

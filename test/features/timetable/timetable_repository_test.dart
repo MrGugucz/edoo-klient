@@ -32,10 +32,12 @@ class FakeServer implements EdooClient {
 
   /// Kolik příštích posunů server „ignoruje“ (vrátí starý týden).
   int ignoreChanges = 0;
+  bool offline = false;
 
   @override
   Future<String> getHtml(String p) async {
     calls.add(p);
+    if (offline) throw const SocketException('bez sítě');
     if (p == reset) {
       shown = current;
     } else if (p.contains('changeFilter')) {
@@ -51,6 +53,8 @@ class FakeServer implements EdooClient {
     return shown == current ? fixture('timetable_week.html') : weekHtml(shown);
   }
 
+  @override
+  List<Duration> get retryDelays => const [];
   @override
   String get host => 'skola.edookit.net';
   @override
@@ -177,5 +181,41 @@ void main() {
     final states = await r.watchWeek(0).take(2).toList();
     expect(states.first.data, isNull);
     expect(states.last.data!.lessons, hasLength(32));
+  });
+
+  test('přednačítání bez sítě skončí po prvním týdnu', () async {
+    server.offline = true;
+    expect(await repo().preloadWeeks([0, 1, 2, 3]), isFalse);
+    expect(server.calls, [reset]);
+  });
+
+  test('přednačítání se dá zastavit a uklidí filtr na serveru', () async {
+    var n = 0;
+    final r = repo();
+    final ok = await r.preloadWeeks([1, 2, 3], keepGoing: () async => ++n <= 1);
+    expect(ok, isFalse);
+    expect(server.calls, [reset, change(7), reset]);
+  });
+
+  test('přednačítání respektuje delší platnost vzdálených týdnů', () async {
+    final key = TimetableRepository.cacheKey(DateTime(2026, 12, 21));
+    await repo().fetchWeek(1);
+    // zestárnout záznam o hodinu
+    final f = dir.listSync().whereType<File>().firstWhere(
+      (f) => f.readAsStringSync().contains('"monday":"2026-12-21"'),
+    );
+    final at = (await cache.read(key))!.fetchedAt;
+    final old = DateTime.now().subtract(const Duration(hours: 1));
+    f.writeAsStringSync(
+      f.readAsStringSync().replaceFirst(
+        at.toIso8601String(),
+        old.toIso8601String(),
+      ),
+    );
+    server.calls.clear();
+    await repo().preloadWeeks([1], maxAge: const Duration(hours: 12));
+    expect(server.calls.where((c) => c.contains('value=')), isEmpty);
+    await repo().preloadWeeks([1]);
+    expect(server.calls.where((c) => c.contains('value=')), isNotEmpty);
   });
 }

@@ -20,6 +20,20 @@ final cacheStoreProvider = Provider<CacheStore>(
   (ref) => CacheStore(ref.watch(cacheDirProvider)),
 );
 
+/// Stažená data (disk i paměť).
+class LocalData {
+  LocalData(this._ref);
+  final Ref _ref;
+
+  Future<void> clear() async {
+    await _ref.read(cacheStoreProvider).clear();
+    // Všechny zdroje dat závisí na CacheStore → vytvoří se znovu, prázdné.
+    _ref.invalidate(cacheStoreProvider);
+  }
+}
+
+final localDataProvider = Provider<LocalData>(LocalData.new);
+
 class SessionExpiredNotifier extends Notifier<bool> {
   @override
   bool build() => false;
@@ -43,6 +57,18 @@ final edooClientProvider = Provider<EdooClient>(
   ),
 );
 
+/// Zvýší se, když má smysl znovu načíst webové stránky, které skončily na
+/// přihlášení nebo chybě (obnovené přihlášení, síť, návrat do aplikace).
+class PageRefreshNotifier extends Notifier<int> {
+  @override
+  int build() => 0;
+  void bump() => state++;
+}
+
+final pageRefreshProvider = NotifierProvider<PageRefreshNotifier, int>(
+  PageRefreshNotifier.new,
+);
+
 enum AuthState { unknown, loggedOut, loggedIn }
 
 class AuthNotifier extends Notifier<AuthState> {
@@ -63,7 +89,13 @@ class AuthNotifier extends Notifier<AuthState> {
     }
   }
 
-  void set(AuthState s) => state = s;
+  void set(AuthState s) {
+    state = s;
+    if (s != AuthState.loggedIn) return;
+    // Nové přihlášení: fronta mohla zůstat pozastavená po vypršení session.
+    ref.read(sessionExpiredProvider.notifier).set(false);
+    ref.read(fetchQueueProvider).resume();
+  }
 }
 
 final authProvider = NotifierProvider<AuthNotifier, AuthState>(

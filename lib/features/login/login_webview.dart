@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/session/cookie_vault.dart';
 import '../../core/session/edoo_client.dart';
+import '../../core/session/session_recovery.dart';
+import '../../core/webview_guard.dart';
 import '../../dev/dev_dump.dart';
 
 // Na Windows plugin padá (access violation ve flutter_inappwebview_windows_
@@ -153,16 +155,39 @@ Future<void> pushVaultToWebView(String host, CookieVault vault) async {
   }
 }
 
+/// Klepne na „Přihlásit přes Plus4U“ na přihlašovací stránce školy.
+/// Sama stránka se nepřihlásí, ani když si Plus4U uživatele pamatuje.
+class LoginButtonClicker {
+  int _tries = 0;
+
+  /// Vrací false, když už další klepnutí nemá smysl.
+  Future<bool> click(InAppWebViewController c) async {
+    if (_tries >= 2) return false;
+    // Podruhé: web si myslí, že je přihlášený, ale server ne → nejdřív
+    // zapomenout uložené přihlášení webu, jinak by se točil dokola.
+    final forget = _tries++ > 0;
+    devLog('login: klepám na Plus4U (pokus $_tries)');
+    await c.evaluateJavascript(
+      source:
+          """(async function(){
+try{if($forget&&typeof clientLogout==='function')await clientLogout();}catch(e){}
+if(typeof idmLoginClick==='function')idmLoginClick();
+else{var b=document.querySelector('.plus4ULoginButton');if(b)b.click();}
+})();""",
+    );
+    return true;
+  }
+}
+
+bool _isSchoolLogin(Uri? url, String host) =>
+    url != null && url.host == host && url.path.startsWith('/user/login');
+
 /// Přihlášení přes Plus4U (včetně 2FA) ve webview. Vrací true po úspěchu.
-/// [silent] zkusí neviditelně obnovit session (Plus4U si často pamatuje
-/// přihlášení) s časovým limitem 10 s.
 Future<bool> showLoginWebView(
   BuildContext context, {
   required String host,
   required CookieVault vault,
-  bool silent = false,
 }) async {
-  if (silent) return _silentLogin(host, vault);
   final ok = await Navigator.of(context).push<bool>(
     MaterialPageRoute(
       fullscreenDialog: true,
@@ -172,31 +197,62 @@ Future<bool> showLoginWebView(
   return ok ?? false;
 }
 
-Future<bool> _silentLogin(String host, CookieVault vault) async {
-  final done = Completer<bool>();
+/// Neviditelně obnoví přihlášení. Plus4U si ho obvykle pamatuje, pak to
+/// trvá pár sekund a uživatel nic nezadává.
+Future<SilentLogin> silentLogin(String host, CookieVault vault) async {
+  final done = Completer<SilentLogin>();
+  void finish(SilentLogin r) {
+    if (!done.isCompleted) done.complete(r);
+  }
+
+  final clicker = LoginButtonClicker();
   var busy = false;
+  var failed = false;
+  var anyPage = false;
+  Timer? waitForReturn;
   final headless = HeadlessInAppWebView(
     initialUrlRequest: URLRequest(url: WebUri('https://$host/')),
-    onPermissionRequest: (_, req) async => PermissionResponse(
-      resources: req.resources,
-      action: PermissionResponseAction.DENY,
-    ),
-    onCreateWindow: (_, _) async => false,
+    onPermissionRequest: denyPermissions,
+    onCreateWindow: blockNewWindows,
+    onLoadStart: (_, _) => failed = false,
+    onReceivedError: (_, req, err) {
+      if (!isPageLoadError(req, err)) return;
+      devLog('relogin: chyba stránky ${err.description}');
+      failed = true;
+      finish(SilentLogin.unreachable);
+    },
     onLoadStop: (c, url) async {
-      if (done.isCompleted || busy || !looksLoggedInUrl(url, host)) return;
-      busy = true;
-      final ok = await _captureAndVerify(c, host, vault);
-      busy = false;
-      if (ok && !done.isCompleted) done.complete(true);
+      if (done.isCompleted || failed || busy) return;
+      devLog('relogin: načteno ${url?.host}${url?.path}');
+      anyPage = true;
+      waitForReturn?.cancel();
+      if (looksLoggedInUrl(url, host)) {
+        busy = true;
+        final ok = await _captureAndVerify(c, host, vault);
+        busy = false;
+        if (ok) finish(SilentLogin.ok);
+      } else if (_isSchoolLogin(url, host)) {
+        if (!await clicker.click(c)) finish(SilentLogin.needsUser);
+      } else if (url?.host != host) {
+        // Plus4U: buď hned přesměruje zpět, nebo čeká na heslo/2FA.
+        waitForReturn = Timer(
+          const Duration(seconds: 8),
+          () => finish(SilentLogin.needsUser),
+        );
+      }
     },
   );
-  await headless.run();
-  final ok = await done.future.timeout(
-    const Duration(seconds: 10),
-    onTimeout: () => false,
-  );
-  await headless.dispose();
-  return ok;
+  try {
+    await headless.run();
+    return await done.future.timeout(
+      const Duration(seconds: 30),
+      onTimeout: () =>
+          anyPage ? SilentLogin.needsUser : SilentLogin.unreachable,
+    );
+  } finally {
+    waitForReturn?.cancel();
+    await headless.dispose();
+  }
 }
 
 class _LoginWebViewPage extends StatefulWidget {
@@ -213,6 +269,7 @@ class _LoginWebViewPageState extends State<_LoginWebViewPage> {
   bool _done = false;
   double _progress = 0;
   InAppWebViewController? _c;
+  final _clicker = LoginButtonClicker();
 
   Future<void> _check({bool manual = false}) async {
     final c = _c;
@@ -258,20 +315,18 @@ class _LoginWebViewPageState extends State<_LoginWebViewPage> {
         onWebViewCreated: (c) => _c = c,
         // Nástěnka Edookitu žádá o oprávnění k oznámením (Firebase);
         // bez obsluhy plugin na Windows padá. Oprávnění vždy zamítnout.
-        onPermissionRequest: (_, req) async {
-          devLog('žádost o oprávnění: ${req.resources}');
-          return PermissionResponse(
-            resources: req.resources,
-            action: PermissionResponseAction.DENY,
-          );
-        },
-        onCreateWindow: (_, _) async => false,
+        onPermissionRequest: denyPermissions,
+        onCreateWindow: blockNewWindows,
         onProgressChanged: (_, p) {
           if (mounted) setState(() => _progress = p / 100);
         },
-        onLoadStop: (_, url) {
+        onLoadStop: (c, url) {
           devLog('načteno: ${url?.host}${url?.path}');
-          if (looksLoggedInUrl(url, widget.host)) _check();
+          if (looksLoggedInUrl(url, widget.host)) {
+            _check();
+          } else if (_isSchoolLogin(url, widget.host)) {
+            _clicker.click(c);
+          }
         },
       ),
     );

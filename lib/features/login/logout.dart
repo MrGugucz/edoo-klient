@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
 import '../../dev/dev_dump.dart';
+import '../preload.dart';
 
 /// Smaže cookies všech webview (Edookit i Plus4U), jinak by další
 /// přihlášení proběhlo automaticky pod stejným účtem.
@@ -29,6 +30,7 @@ Future<void> clearWebViewCookies() async {
 
 /// Odhlášení: best-effort na serveru, pak smazat vše lokální.
 Future<void> logout(WidgetRef ref) async {
+  ref.read(preloaderProvider).cancel();
   try {
     await ref.read(edooClientProvider).getHtml('/user/logout');
   } catch (_) {
@@ -40,6 +42,6 @@ Future<void> logout(WidgetRef ref) async {
   } catch (e) {
     devLog('logout: mazání cookies webview $e');
   }
-  await ref.read(cacheStoreProvider).clear();
+  await ref.read(localDataProvider).clear();
   ref.read(authProvider.notifier).set(AuthState.loggedOut);
 }

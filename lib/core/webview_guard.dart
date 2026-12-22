@@ -16,3 +16,9 @@ Future<bool?> blockNewWindows(
   InAppWebViewController _,
   CreateWindowAction _,
 ) async => false;
+
+/// Stránku se nepodařilo načíst (ne obrázek v ní a ne zrušená navigace).
+bool isPageLoadError(WebResourceRequest req, WebResourceError err) =>
+    (req.isForMainFrame ?? true) &&
+    err.type != WebResourceErrorType.CANCELLED &&
+    !err.description.contains('ERR_ABORTED');
