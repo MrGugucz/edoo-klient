@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../core/session/cookie_vault.dart';
 import '../core/session/edoo_client.dart';
+import '../features/shell/page_url.dart';
 
 String? get _dumpDir {
   if (!kDebugMode) return null;
@@ -37,6 +38,27 @@ Future<void> devDumpIfRequested(EdooClient c) async {
       final html = await c.getHtml(path);
       await File('$dir/$name').writeAsString(html);
       devLog('DevDump: $name (${html.length} B)');
+    }
+
+    // EDOO_DUMP_PATHS="jmeno=/cesta;jmeno2=/cesta2" → jen tyto stránky.
+    final only = Platform.environment['EDOO_DUMP_PATHS'];
+    if (only != null && only.isNotEmpty) {
+      for (final item in only.split(';')) {
+        final i = item.indexOf('=');
+        final name = item.substring(0, i), path = item.substring(i + 1);
+        // Nikdy nestahovat odkaz, který na účtu něco provede.
+        if (!isRepeatable(Uri.parse('https://${c.host}$path'), host: c.host)) {
+          devLog('DevDump: $name přeskočeno, adresa provádí akci');
+          continue;
+        }
+        try {
+          await save('$name.html', path);
+        } catch (e) {
+          devLog('DevDump: $name selhalo $e');
+        }
+      }
+      devLog('DevDump: hotovo');
+      return;
     }
 
     await save('dashboard.html', '/');
