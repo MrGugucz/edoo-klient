@@ -8,6 +8,7 @@ import '../../core/providers.dart';
 import '../../core/settings.dart';
 import '../../core/theme.dart';
 import '../preload.dart';
+import '../update/update_controller.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -15,6 +16,7 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(settingsProvider);
+    final version = ref.watch(updateServiceProvider).currentVersion;
     final notifier = ref.read(settingsProvider.notifier);
     return Scaffold(
       appBar: AppBar(title: const Text('Nastavení aplikace')),
@@ -76,6 +78,28 @@ class SettingsScreen extends ConsumerWidget {
             title: const Text('Záznam chyb'),
             subtitle: const Text('Pro nahlášení problému – dá se zkopírovat.'),
             onTap: () => showErrorLogDialog(context),
+          ),
+          ListTile(
+            leading: const Icon(Icons.system_update),
+            title: const Text('Zkontrolovat aktualizace'),
+            subtitle: Text(
+              version.isEmpty
+                  ? 'Vývojová verze'
+                  : 'Nainstalovaná verze $version',
+            ),
+            enabled: version.isNotEmpty,
+            onTap: () async {
+              final bar = ScaffoldMessenger.of(context);
+              String text;
+              try {
+                text = await ref.read(updateProvider.notifier).check()
+                    ? 'Je dostupná nová verze – nabídka je dole'
+                    : 'Máš nejnovější verzi';
+              } catch (_) {
+                text = 'Kontrola se nepovedla, zkus to později';
+              }
+              bar.showSnackBar(SnackBar(content: Text(text)));
+            },
           ),
           const _Header('Škola'),
           ListTile(

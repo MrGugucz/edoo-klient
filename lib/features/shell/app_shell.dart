@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../update/update_banner.dart';
 import 'fallback_page.dart';
 import 'more_screen.dart';
 import 'native_routes.dart';
@@ -120,17 +121,23 @@ class _AppShellState extends State<AppShell> {
               ),
           ],
         ),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _index,
-          onDestinationSelected: _select,
-          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-          destinations: [
-            for (final t in _tabs)
-              NavigationDestination(
-                icon: Icon(t.icon),
-                selectedIcon: Icon(t.selectedIcon),
-                label: t.label,
-              ),
+        bottomNavigationBar: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const UpdateBanner(),
+            NavigationBar(
+              selectedIndex: _index,
+              onDestinationSelected: _select,
+              labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+              destinations: [
+                for (final t in _tabs)
+                  NavigationDestination(
+                    icon: Icon(t.icon),
+                    selectedIcon: Icon(t.selectedIcon),
+                    label: t.label,
+                  ),
+              ],
+            ),
           ],
         ),
       ),

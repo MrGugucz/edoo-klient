@@ -15,6 +15,7 @@ import 'features/login/login_webview.dart';
 import 'features/preload.dart';
 import 'features/shell/app_shell.dart';
 import 'features/shell/menu_provider.dart';
+import 'features/update/update_controller.dart';
 
 final navigatorKey = GlobalKey<NavigatorState>();
 
@@ -34,6 +35,9 @@ class _EdooAppState extends ConsumerState<EdooApp> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => ref.read(updateProvider.notifier).checkIfDue(),
+    );
     // Připojení se vrátilo → dotáhnout, co chybí nebo zestárlo.
     _net = Connectivity().onConnectivityChanged.listen((r) {
       if (r.any((x) => x != ConnectivityResult.none)) _wakeUp();
@@ -111,6 +115,7 @@ class _EdooAppState extends ConsumerState<EdooApp> with WidgetsBindingObserver {
 
   /// Aplikace je zase vidět nebo se vrátila síť.
   void _wakeUp({bool checkSession = false}) {
+    unawaited(ref.read(updateProvider.notifier).checkIfDue());
     if (ref.read(authProvider) != AuthState.loggedIn) return;
     if (ref.read(sessionExpiredProvider)) unawaited(_recovery.recover());
     ref.read(pageRefreshProvider.notifier).bump();

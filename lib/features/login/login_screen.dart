@@ -5,6 +5,7 @@ import '../../core/error_report.dart';
 import '../../core/providers.dart';
 import '../../core/settings.dart';
 import '../../core/theme.dart';
+import '../update/update_banner.dart';
 import 'login_webview.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -59,6 +60,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Widget build(BuildContext context) {
     final t = Theme.of(context);
     return Scaffold(
+      bottomNavigationBar: const SafeArea(child: UpdateBanner()),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 420),

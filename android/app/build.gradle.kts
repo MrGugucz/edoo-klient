@@ -67,3 +67,8 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // FileProvider pro předání staženého APK instalátoru.
+    implementation("androidx.core:core:1.13.1")
+}
