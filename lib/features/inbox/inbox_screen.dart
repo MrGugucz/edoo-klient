@@ -7,6 +7,7 @@ import '../../core/session/edoo_client.dart';
 import '../../core/session/network_error.dart';
 import '../../core/sync/cached_resource.dart';
 import '../../core/theme.dart';
+import '../../ui/edoo_box.dart';
 import '../../ui/fade_in.dart';
 import '../../ui/skeleton.dart';
 import '../../ui/status_message.dart';
@@ -19,11 +20,11 @@ import 'inbox_repository.dart';
 import 'inbox_tile.dart';
 
 enum _Filter {
-  all('Vše'),
+  all('Zobrazit vše'),
   unread('Nepřečtené'),
   message('Zprávy'),
-  assignment('Úkoly'),
-  exam('Písemky'),
+  assignment('Domácí úkoly'),
+  exam('Písemky, zkoušení'),
   evaluation('Hodnocení'),
   event('Události'),
   other('Ostatní');
@@ -197,7 +198,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                 foldCz('${i.title} ${i.sender} ${i.preview}').contains(q)))
           i,
     ];
-    return [...l.where((i) => i.starred), ...l.where((i) => !i.starred)];
+    return l;
   }
 
   @override
@@ -207,7 +208,6 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
     ref.listen(pageRefreshProvider, (_, _) => res.refresh());
     final st = ref.watch(inboxProvider(_box)).value;
     final data = st?.data;
-    final now = ref.watch(clockProvider)();
     final received = _box == InboxBox.received;
 
     return Scaffold(
@@ -232,67 +232,17 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
               _query.clear();
             }),
           ),
-          if (received && (data?.any((i) => i.unread) ?? false))
-            IconButton(
-              tooltip: 'Vše je přečtené',
-              icon: const Icon(Icons.done_all),
-              onPressed: _markAll,
-            ),
         ],
-      ),
-      floatingActionButton: FloatingActionButton(
-        tooltip: 'Nová zpráva',
-        onPressed: () => openEdooPath(context, '/messages/new', 'Nová zpráva'),
-        child: const Icon(Icons.edit),
       ),
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
-            child: SegmentedButton<InboxBox>(
-              showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: InboxBox.received, label: Text('Přijaté')),
-                ButtonSegment(value: InboxBox.sent, label: Text('Odeslané')),
-                ButtonSegment(value: InboxBox.archive, label: Text('Archiv')),
-              ],
-              selected: {_box},
-              onSelectionChanged: (v) => setState(() {
-                _box = v.first;
-                _filter = _Filter.all;
-              }),
-            ),
-          ),
-          if (data != null && data.isNotEmpty)
-            SizedBox(
-              height: 46,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                children: [
-                  for (final f in _Filter.values)
-                    if (f == _Filter.all || data.any(f.matches) || f == _filter)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 6),
-                        child: ChoiceChip(
-                          showCheckmark: false,
-                          label: Text(
-                            '${f.label} ${data.where(f.matches).length}',
-                          ),
-                          selected: _filter == f,
-                          onSelected: (_) => setState(() => _filter = f),
-                        ),
-                      ),
-                ],
-              ),
-            ),
           SyncBar(state: st as ResourceState<Object?>?),
           Expanded(
             child: RefreshIndicator(
               onRefresh: () => res.refresh(force: true),
               child: FadeIn(
                 key: ValueKey('${_box.name}-${data == null}'),
-                child: _body(st, data, res, now, received),
+                child: _body(st, data, res, received),
               ),
             ),
           ),
@@ -305,7 +255,6 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
     ResourceState<List<InboxItem>>? st,
     List<InboxItem>? data,
     CachedResource<List<InboxItem>> res,
-    DateTime now,
     bool received,
   ) {
     if (data == null) {
@@ -320,41 +269,226 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
           : const _InboxSkeleton();
     }
     final items = _visible(data);
-    if (items.isEmpty) {
-      return const StatusMessage(
-        icon: Icons.inbox_outlined,
-        text: 'Nic tu není',
-      );
-    }
-    return ListView.separated(
+    Widget centered(Widget child) => Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1000),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: child,
+        ),
+      ),
+    );
+    return ListView.builder(
       controller: _scroll,
-      padding: const EdgeInsets.only(bottom: 88), // místo pro tlačítko
-      itemCount: items.length,
-      separatorBuilder: (_, _) =>
-          Divider(height: 1, indent: 62, color: context.edoo.cardBorder),
+      physics: const AlwaysScrollableScrollPhysics(),
+      itemCount: items.isEmpty ? 2 : items.length + 1,
       itemBuilder: (_, n) {
-        final i = items[n];
+        if (n == 0) {
+          return centered(
+            SizedBox(width: double.infinity, child: _header(data, received)),
+          );
+        }
+        if (items.isEmpty) {
+          return centered(
+            const Padding(
+              padding: EdgeInsets.only(top: 48),
+              child: Text(
+                'Nic tu není',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+              ),
+            ),
+          );
+        }
+        final i = items[n - 1];
         final tile = InboxTile(
-          key: ValueKey(i.key),
           item: i,
-          now: now,
           onTap: () => _open(i),
           onAction: received ? (a) => _action(i, a) : null,
         );
-        if (!received) return tile;
-        return Dismissible(
-          key: ValueKey('d${i.key}'),
-          direction: DismissDirection.endToStart,
-          background: Container(
-            color: context.edoo.accent,
-            alignment: Alignment.centerRight,
-            padding: const EdgeInsets.only(right: 24),
-            child: const Icon(Icons.archive_outlined, color: Colors.white),
+        return KeyedSubtree(
+          key: ValueKey(i.key),
+          child: centered(
+            !received
+                ? tile
+                : Dismissible(
+                    key: ValueKey('d${i.key}'),
+                    direction: DismissDirection.endToStart,
+                    background: Container(
+                      decoration: BoxDecoration(
+                        color: context.edoo.accent,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      alignment: Alignment.centerRight,
+                      padding: const EdgeInsets.only(right: 24),
+                      child: const Icon(
+                        Icons.inventory_2_outlined,
+                        color: Colors.white,
+                      ),
+                    ),
+                    onDismissed: (_) => _archive(i),
+                    child: tile,
+                  ),
           ),
-          onDismissed: (_) => _archive(i),
-          child: tile,
         );
       },
+    );
+  }
+
+  static const _boxNames = {
+    InboxBox.received: 'Přijaté',
+    InboxBox.sent: 'Odeslané',
+    InboxBox.archive: 'Archiv',
+  };
+
+  /// Nadpis, filtr a tlačítka jako nad seznamem na webu.
+  Widget _header(List<InboxItem> data, bool received) {
+    final e = context.edoo;
+    final unread = data.where((i) => i.unread).length;
+    int count(_Filter f) => data.where(f.matches).length;
+
+    /// „Zobrazit vše (0/136)“ – nepřečtené oranžově.
+    Widget name(_Filter f) => Text.rich(
+      TextSpan(
+        text: '${f.label} (',
+        children: [
+          if (f == _Filter.all)
+            TextSpan(
+              text: '$unread',
+              style: const TextStyle(
+                color: Color(0xFFFFB03A),
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          if (f == _Filter.all) const TextSpan(text: '/'),
+          TextSpan(text: '${count(f)})'),
+        ],
+      ),
+      overflow: TextOverflow.ellipsis,
+      style: const TextStyle(fontSize: 15),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final wide = box.maxWidth >= 640;
+          final filter = SizedBox(
+            width: 220,
+            child: PopupMenuButton<_Filter>(
+              key: const Key('filter'),
+              tooltip: 'Co zobrazit',
+              position: PopupMenuPosition.under,
+              onSelected: (f) => setState(() => _filter = f),
+              itemBuilder: (_) => [
+                for (final f in _Filter.values)
+                  if (f.index <= _Filter.unread.index || count(f) > 0)
+                    PopupMenuItem(value: f, child: name(f)),
+              ],
+              child: EdooBox(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 9, 8, 9),
+                  child: Row(
+                    children: [
+                      Expanded(child: name(_filter)),
+                      Icon(Icons.keyboard_arrow_down, color: e.accent),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+          final buttons = [
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFF377FEA),
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(6),
+                ),
+              ),
+              onPressed: () =>
+                  openEdooPath(context, '/messages/new', 'Nová zpráva'),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.mail_outline, size: 18),
+                  SizedBox(width: 8),
+                  Text(
+                    'Nová zpráva',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ],
+              ),
+            ),
+            if (received)
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: paleBlue(context),
+                  foregroundColor: e.accent,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                ),
+                onPressed: unread == 0 ? null : _markAll,
+                child: const Text(
+                  'Vše je přečtené',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+          ];
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              PopupMenuButton<InboxBox>(
+                key: const Key('box'),
+                tooltip: 'Přijaté, odeslané, archiv',
+                position: PopupMenuPosition.under,
+                onSelected: (b) => setState(() {
+                  _box = b;
+                  _filter = _Filter.all;
+                }),
+                itemBuilder: (_) => [
+                  for (final b in InboxBox.values)
+                    PopupMenuItem(value: b, child: Text(_boxNames[b]!)),
+                ],
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      _boxNames[_box]!,
+                      style: const TextStyle(
+                        fontSize: 29,
+                        height: 1.3,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Icon(Icons.keyboard_arrow_down, color: e.accent),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+              if (wide)
+                Row(
+                  children: [
+                    filter,
+                    const Spacer(),
+                    for (final b in buttons)
+                      Padding(
+                        padding: const EdgeInsets.only(left: 12),
+                        child: b,
+                      ),
+                  ],
+                )
+              else ...[
+                filter,
+                const SizedBox(height: 12),
+                Wrap(spacing: 12, runSpacing: 8, children: buttons),
+              ],
+            ],
+          );
+        },
+      ),
     );
   }
 }
@@ -366,19 +500,17 @@ class _InboxSkeleton extends StatelessWidget {
   Widget build(BuildContext context) => Skeleton(
     child: ListView(
       physics: const NeverScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(12),
-      children: [
-        for (var i = 0; i < 9; i++)
-          const Padding(
-            padding: EdgeInsets.only(bottom: 18),
-            child: Row(
-              children: [
-                SkeletonBox(width: 38, height: 38, radius: 19),
-                SizedBox(width: 12),
-                Expanded(child: SkeletonBox(height: 38)),
-              ],
-            ),
-          ),
+      padding: const EdgeInsets.all(16),
+      children: const [
+        SkeletonBox(width: 160, height: 34),
+        SizedBox(height: 12),
+        SkeletonBox(width: 220, height: 40),
+        SizedBox(height: 20),
+        SkeletonBox(height: 140, radius: 6),
+        SizedBox(height: 16),
+        SkeletonBox(height: 140, radius: 6),
+        SizedBox(height: 16),
+        SkeletonBox(height: 140, radius: 6),
       ],
     ),
   );

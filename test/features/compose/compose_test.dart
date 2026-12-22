@@ -427,7 +427,7 @@ void main() {
       await t.pumpAndSettle();
       expect(t.takeException(), isNull);
 
-      await t.tap(find.text('Přidat příjemce'));
+      await t.tap(find.byKey(const Key('recipients')));
       await t.pumpAndSettle();
       await t.enterText(find.byType(TextField).last, 'vzorova');
       await t.pumpAndSettle();
@@ -440,7 +440,8 @@ void main() {
       await t.enterText(find.byKey(const Key('subject')), 'Dotaz');
       await t.enterText(find.byKey(const Key('content')), 'Dobrý den');
       await t.pumpAndSettle();
-      await t.tap(find.byTooltip('Odeslat'));
+      await t.ensureVisible(find.byKey(const Key('send')));
+      await t.tap(find.byKey(const Key('send')));
       await t.pumpAndSettle();
       expect(find.text('Odeslat zprávu?'), findsOne);
       expect(posts(), 0);

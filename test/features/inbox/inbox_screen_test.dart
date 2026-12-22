@@ -185,37 +185,30 @@ void main() {
       await pump(t);
       expect(t.takeException(), isNull);
       expect(find.text('Výlet do hor'), findsOne);
-      expect(find.text('Dnes 8:05'), findsOne);
+      expect(find.text('Přijaté'), findsOne);
+      expect(find.text('Zobrazit vše (1/6)', findRichText: true), findsOne);
 
-      final chips = find.byType(ListView).first;
-      await t.dragUntilVisible(
-        find.text('Písemky 1'),
-        chips,
-        const Offset(-80, 0),
-      );
+      await t.tap(find.byKey(const Key('filter')));
       await settle(t);
-      await t.tap(find.text('Písemky 1'));
+      await t.tap(find.text('Písemky, zkoušení (1)', findRichText: true));
       await settle(t);
       expect(find.text('FYZ - 1.X: Kmitání'), findsOne);
+      expect(find.text('Ing. Bohuslav Smyšlený, 21. 12. 2026, 9:48'), findsOne);
       expect(find.text('Výlet do hor'), findsNothing);
+      expect(find.byTooltip('Odepnout'), findsOne); // je připnutá
 
       await t.tap(find.byTooltip('Hledat'));
       await settle(t);
       await t.enterText(find.byType(TextField), 'vzorova');
       await settle(t);
       expect(find.text('Nic tu není'), findsOne);
-      await t.dragUntilVisible(find.text('Vše 6'), chips, const Offset(80, 0));
+      await t.tap(find.byKey(const Key('filter')));
       await settle(t);
-      await t.tap(find.text('Vše 6'));
+      await t.tap(find.text('Zobrazit vše (1/6)', findRichText: true).last);
       await settle(t);
       expect(find.text('Výlet do hor'), findsOne); // odesílatel Vzorová
       expect(find.text('Sportovní den'), findsNothing);
-    });
-
-    testWidgets('připnuté jsou nahoře', (t) async {
-      await pump(t);
-      final pinned = t.getTopLeft(find.text('FYZ - 1.X: Kmitání')).dy;
-      expect(pinned, lessThan(t.getTopLeft(find.text('Výlet do hor')).dy));
+      expect(t.takeException(), isNull);
     });
 
     testWidgets('potažením archivovat a vrátit zpět', (t) async {
@@ -229,6 +222,12 @@ void main() {
       expect(find.text('Archivováno'), findsOne);
       await t.tap(find.text('Vrátit zpět'));
       await settle(t);
+      // Vrátí se na své místo podle data, tedy níž v seznamu.
+      await t.dragUntilVisible(
+        find.text('Výlet do hor'),
+        find.byType(ListView),
+        const Offset(0, -200),
+      );
       expect(find.text('Výlet do hor'), findsOne);
       expect(t.takeException(), isNull);
     });

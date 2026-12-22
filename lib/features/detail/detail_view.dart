@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme.dart';
+import '../../ui/edoo_box.dart';
 import 'detail_models.dart';
 import 'rich_text.dart';
 
@@ -14,7 +15,8 @@ IconData fileIcon(String name) => switch (name.split('.').last.toLowerCase()) {
   _ => Icons.attach_file,
 };
 
-/// Obsah detailu: název, formátovaný text, údaje a přílohy.
+/// Detail jako na webu: bílý box, šedé popisky nad hodnotami, pod ním
+/// přílohy a odkazy.
 class DetailView extends StatelessWidget {
   const DetailView({
     super.key,
@@ -22,6 +24,7 @@ class DetailView extends StatelessWidget {
     required this.onLink,
     required this.onFile,
     required this.onWeb,
+    this.onReply,
   });
 
   final DetailPage detail;
@@ -30,71 +33,122 @@ class DetailView extends StatelessWidget {
 
   /// Otevřít původní stránku (potvrzení účasti, odevzdání…).
   final VoidCallback onWeb;
+  final VoidCallback? onReply;
 
   @override
   Widget build(BuildContext context) {
     final e = context.edoo;
-    final rich = detail.rows.where((r) => r.html != null);
-    final plain = detail.rows.where((r) => r.html == null);
+    Widget label(String s) => Text(
+      '$s:',
+      style: const TextStyle(fontSize: 15, color: Color(0xFF999999)),
+    );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SelectableText(
-            detail.title,
-            style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 12),
-          for (final r in rich) RichHtml(r.html!, onLink: onLink),
-          if (detail.hasForm)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: FilledButton.icon(
-                onPressed: onWeb,
-                icon: const Icon(Icons.task_alt),
-                label: const Text('Vyřídit na webu'),
-              ),
-            ),
-          if (detail.files.isNotEmpty) ...[
-            for (final f in detail.files)
-              Card(
-                margin: const EdgeInsets.symmetric(vertical: 4),
-                child: ListTile(
-                  leading: Icon(fileIcon(f.name), color: e.accent),
-                  title: Text(f.name),
-                  trailing: const Icon(Icons.open_in_new, size: 18),
-                  onTap: () => onFile(f),
-                ),
-              ),
-            const SizedBox(height: 8),
-          ],
-          if (rich.isNotEmpty || detail.files.isNotEmpty) const Divider(),
-          for (final r in plain)
-            InkWell(
-              onTap: r.href == null ? null : () => onLink(Uri.parse(r.href!)),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(
-                      width: 116,
-                      child: Text(r.label, style: TextStyle(color: e.muted)),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
+          EdooBox(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 16, 12, 6),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (detail.titleLabel.isNotEmpty) label(detail.titleLabel),
+                  SelectableText(
+                    detail.title,
+                    style: const TextStyle(fontSize: 21, height: 1.3),
+                  ),
+                  const SizedBox(height: 14),
+                  for (final r in detail.rows) ...[
+                    label(r.label),
+                    const SizedBox(height: 2),
+                    if (r.html != null)
+                      RichHtml(r.html!, onLink: onLink)
+                    else if (r.href != null)
+                      InkWell(
+                        onTap: () => onLink(Uri.parse(r.href!)),
+                        child: Text(
+                          r.text!,
+                          style: TextStyle(fontSize: 15, color: e.accent),
+                        ),
+                      )
+                    else
+                      SelectableText(
                         r.text!,
-                        style: r.href == null
-                            ? null
-                            : TextStyle(color: e.accent),
+                        style: const TextStyle(fontSize: 15),
+                      ),
+                    const SizedBox(height: 14),
+                  ],
+                  if (detail.hasForm)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: FilledButton(
+                        onPressed: onWeb,
+                        child: const Text('Vyřídit na webu'),
                       ),
                     ),
-                  ],
-                ),
+                ],
               ),
             ),
+          ),
+          if (detail.files.isNotEmpty) ...[
+            const SizedBox(height: 18),
+            Text.rich(
+              TextSpan(
+                text: 'Přiložené soubory ',
+                children: [
+                  TextSpan(
+                    text: '(${detail.files.length})',
+                    style: TextStyle(color: e.muted),
+                  ),
+                ],
+              ),
+              style: const TextStyle(fontSize: 20),
+            ),
+            const SizedBox(height: 8),
+            for (final f in detail.files)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: EdooBox(
+                  onTap: () => onFile(f),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Row(
+                      children: [
+                        Icon(fileIcon(f.name), color: e.accent, size: 28),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                f.name,
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              Text(
+                                'Otevřít soubor',
+                                style: TextStyle(fontSize: 15, color: e.accent),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+          ],
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 24,
+            children: [
+              if (onReply != null) EdooLink('Odpovědět', onTap: onReply!),
+              EdooLink('Zobrazit na webu', onTap: onWeb),
+            ],
+          ),
         ],
       ),
     );

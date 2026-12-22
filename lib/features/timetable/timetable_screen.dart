@@ -262,7 +262,7 @@ class _WeekPage extends ConsumerWidget {
           : _EventList(events: week.events);
     } else {
       content = mode == _Mode.week
-          ? _WeekGrid(week: week)
+          ? WeekGrid(week: week)
           : _DayList(week: week, day: day, onDay: onDay);
     }
 
@@ -346,29 +346,14 @@ class _GridSkeleton extends StatelessWidget {
   );
 }
 
-/// Rozdělí hodiny dne do „pruhů“ tak, aby se v jednom pruhu nepřekrývaly
-/// (souběžné hodiny skupin jsou pod sebou jako na webu).
-List<List<Lesson>> _lanes(List<Lesson> lessons) {
-  final lanes = <List<Lesson>>[];
-  for (final l in lessons) {
-    final lane = lanes.firstWhere(
-      (ln) => ln.every(
-        (o) => l.period >= o.period + o.span || o.period >= l.period + l.span,
-      ),
-      orElse: () {
-        final n = <Lesson>[];
-        lanes.add(n);
-        return n;
-      },
-    );
-    lane.add(l);
-  }
-  return lanes;
-}
-
-class _WeekGrid extends StatelessWidget {
-  const _WeekGrid({required this.week});
+/// Mřížka týdne jako na webu.
+class WeekGrid extends StatelessWidget {
+  const WeekGrid({super.key, required this.week, this.embedded = false});
   final TimetableWeek week;
+
+  /// Součást jiné stránky (Přehled): bez vlastního svislého posunu a jen dny,
+  /// kdy něco je.
+  final bool embedded;
 
   static const _labelW = 46.0;
   static const _rowH = 62.0;
@@ -381,7 +366,7 @@ class _WeekGrid extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, box) {
         final colW = ((box.maxWidth - _labelW - 16) / periods.length).clamp(
-          84.0,
+          embedded ? 74.0 : 84.0,
           220.0,
         );
         final width = _labelW + colW * periods.length + 16;
@@ -419,26 +404,74 @@ class _WeekGrid extends StatelessWidget {
                 ],
               ),
               for (final d in week.days)
-                _dayRow(context, d, colW, _sameDay(d, today)),
+                if (!embedded || _busy(d))
+                  _dayRow(context, d, colW, _sameDay(d, today)),
             ],
           ),
         );
-        return SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: SizedBox(width: width, child: grid),
-          ),
+        final wide = SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: SizedBox(width: width, child: grid),
         );
+        return embedded
+            ? wide
+            : SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                child: wide,
+              );
       },
     );
   }
 
+  bool _busy(DateTime d) =>
+      week.lessons.any((l) => _sameDay(l.day, d)) ||
+      week.events.any((e) => _sameDay(e.day, d));
+
+  static int? _minutes(String? hm) {
+    final p = hm?.split(':');
+    if (p == null || p.length < 2) return null;
+    final h = int.tryParse(p[0]), m = int.tryParse(p[1]);
+    return h == null || m == null ? null : h * 60 + m;
+  }
+
+  /// Které hodiny akce zabírá; null = celý den nebo mimo vyučování.
+  ({int start, int span})? _covers(TimetableEvent e) {
+    final from = _minutes(e.start), to = _minutes(e.end);
+    if (e.allDay || from == null || to == null) return null;
+    final hit = [
+      for (final (i, p) in week.periods.indexed)
+        if (from < (_minutes(p.end) ?? 0) &&
+            to > (_minutes(p.start) ?? 1 << 20))
+          i,
+    ];
+    return hit.isEmpty ? null : (start: hit.first, span: hit.length);
+  }
+
   Widget _dayRow(BuildContext context, DateTime d, double colW, bool today) {
     final e = context.edoo;
-    final lessons = week.lessons.where((l) => _sameDay(l.day, d)).toList()
-      ..sort((a, b) => a.period.compareTo(b.period));
-    final lanes = _lanes(lessons);
+    final events = week.events.where((x) => _sameDay(x.day, d)).toList();
+    final items = <_Placed>[
+      for (final ev in events)
+        if (_covers(ev) case final c?) _Placed(c.start, c.span, _EventTile(ev)),
+      for (final l
+          in week.lessons.where((l) => _sameDay(l.day, d)).toList()
+            ..sort((a, b) => a.period.compareTo(b.period)))
+        if (week.periods.indexWhere((p) => p.number == l.period) case final i
+            when i >= 0)
+          _Placed(i, l.span.clamp(1, week.periods.length - i), _Tile(l)),
+    ];
+    // Souběžné položky pod sebe, každá do první řady, kam se vejde.
+    final lanes = <List<_Placed>>[];
+    for (final x in items) {
+      final lane = lanes
+          .where(
+            (l) => l.every(
+              (y) => x.start >= y.start + y.span || y.start >= x.start + x.span,
+            ),
+          )
+          .firstOrNull;
+      lane == null ? lanes.add([x]) : lane.add(x);
+    }
     if (lanes.isEmpty) lanes.add([]);
     return Container(
       decoration: BoxDecoration(
@@ -449,7 +482,7 @@ class _WeekGrid extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: _WeekGrid._labelW,
+            width: WeekGrid._labelW,
             child: Padding(
               padding: const EdgeInsets.only(top: 6, left: 2),
               child: Column(
@@ -477,7 +510,7 @@ class _WeekGrid extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (final ev in week.events.where((x) => _sameDay(x.day, d)))
+              for (final ev in events.where((x) => _covers(x) == null))
                 SizedBox(
                   width: colW * week.periods.length,
                   child: EventStrip(
@@ -495,28 +528,71 @@ class _WeekGrid extends StatelessWidget {
     );
   }
 
-  Widget _laneRow(List<Lesson> lane, double colW) {
-    final children = <Widget>[];
-    var i = 0;
-    while (i < week.periods.length) {
-      final n = week.periods[i].number;
-      final l = lane.where((l) => l.period == n).firstOrNull;
-      if (l != null) {
-        final span = l.span.clamp(1, week.periods.length - i);
-        children.add(
-          SizedBox(
-            width: colW * span,
-            height: _WeekGrid._rowH,
-            child: _Tile(l),
+  Widget _laneRow(List<_Placed> lane, double colW) => SizedBox(
+    width: colW * week.periods.length,
+    height: _rowH,
+    child: Stack(
+      children: [
+        for (final x in lane)
+          Positioned(
+            left: colW * x.start,
+            width: colW * x.span,
+            top: 0,
+            bottom: 0,
+            child: x.child,
           ),
-        );
-        i += span;
-      } else {
-        children.add(SizedBox(width: colW, height: _WeekGrid._rowH));
-        i++;
-      }
-    }
-    return Row(children: children);
+      ],
+    ),
+  );
+}
+
+/// Dlaždice od sloupce [start] přes [span] hodin.
+class _Placed {
+  const _Placed(this.start, this.span, this.child);
+  final int start;
+  final int span;
+  final Widget child;
+}
+
+/// Akce školy přes několik hodin (fialový blok).
+class _EventTile extends StatelessWidget {
+  const _EventTile(this.e);
+  final TimetableEvent e;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Padding(
+      padding: const EdgeInsets.all(2),
+      child: Material(
+        color: dark ? const Color(0xFF3B2E4A) : const Color(0xFFEEDAF9),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(7),
+          side: BorderSide(color: context.edoo.cardBorder),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: e.href == null
+              ? null
+              : () => openEdooPath(context, e.href!, e.title),
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: Text(
+                e.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -547,10 +623,13 @@ class _Tile extends StatelessWidget {
               Positioned.fill(
                 // Se štítkem nahoře předmět o kus níž, ať se nepřekrývají.
                 top: l.badges.isNotEmpty ? 13 : 0,
+                left: 4,
+                right: 4,
                 bottom: 14,
                 child: Center(
                   child: l.cancelled
                       ? FittedBox(
+                          fit: BoxFit.scaleDown,
                           child: Text.rich(
                             TextSpan(
                               children: [
@@ -588,6 +667,7 @@ class _Tile extends StatelessWidget {
                   right: 5,
                   bottom: 3,
                   child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Flexible(
                         child: Text.rich(

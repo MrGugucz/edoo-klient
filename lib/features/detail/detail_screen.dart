@@ -18,7 +18,7 @@ final detailResourceProvider =
     Provider.family<CachedResource<DetailPage>, String>((ref, path) {
       final client = ref.watch(edooClientProvider);
       return CachedResource<DetailPage>(
-        key: 'detail:v1:$path',
+        key: 'detail:v2:$path',
         cache: ref.watch(cacheStoreProvider),
         queue: ref.watch(fetchQueueProvider),
         maxAge: const Duration(minutes: 10),
@@ -110,6 +110,10 @@ class DetailScreen extends ConsumerWidget {
                                 name: f.name,
                               ),
                               onWeb: web,
+                              onReply: reply == null
+                                  ? null
+                                  : () =>
+                                        openEdooPath(context, reply, 'Odpověď'),
                             ),
                           ),
                         ),

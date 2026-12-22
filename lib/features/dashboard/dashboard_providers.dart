@@ -60,6 +60,20 @@ class DashboardActions {
     _inbox.markReadLocally(item.href);
   }
 
+  Future<void> markAllRead() async {
+    final before = _res.state.data;
+    _res.update((d) => d.withUnread(const [], 0));
+    try {
+      await _client.act('/?do=dashboard-whatsNew-markAllAsRead');
+    } catch (_) {
+      if (before != null) {
+        _res.update((d) => d.withUnread(before.unread, before.unreadCount));
+      }
+      rethrow;
+    }
+    await _inbox.received.refresh(force: true);
+  }
+
   /// Otevřený detail server označí sám, tady jen zmizí ze seznamu.
   void hide(NewsItem item) => _res.update((d) {
     final l = [

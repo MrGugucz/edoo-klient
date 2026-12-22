@@ -60,3 +60,16 @@ UpcomingDay? upcomingDay(List<TimetableWeek> weeks, DateTime now) {
   }
   return null;
 }
+
+/// První týden, ve kterém ještě něco čeká – hodina, nebo jen akce školy
+/// (poslední den před prázdninami bývá bez hodin).
+TimetableWeek? upcomingWeek(List<TimetableWeek> weeks, DateTime now) {
+  final today = DateTime(now.year, now.month, now.day);
+  for (final w in weeks) {
+    if (upcomingDay([w], now) != null ||
+        w.events.any((e) => !e.day.isBefore(today))) {
+      return w;
+    }
+  }
+  return null;
+}

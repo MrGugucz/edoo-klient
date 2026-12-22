@@ -298,9 +298,11 @@ class _Image extends ConsumerWidget {
       children: [
         Icon(Icons.image_outlined, size: 18, color: context.edoo.muted),
         const SizedBox(width: 6),
-        Text(
-          img.isLoading ? 'Načítám obrázek…' : 'Obrázek nejde zobrazit',
-          style: TextStyle(color: context.edoo.muted),
+        Flexible(
+          child: Text(
+            img.isLoading ? 'Načítám obrázek…' : 'Obrázek nejde zobrazit',
+            style: TextStyle(color: context.edoo.muted),
+          ),
         ),
       ],
     );

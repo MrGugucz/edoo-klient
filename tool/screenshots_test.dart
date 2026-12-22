@@ -14,6 +14,7 @@ import 'package:edoo_klient/features/compose/compose_controller.dart';
 import 'package:edoo_klient/features/compose/compose_form.dart';
 import 'package:edoo_klient/features/compose/compose_screen.dart';
 import 'package:edoo_klient/features/compose/draft_store.dart';
+import 'package:edoo_klient/features/dashboard/dashboard_models.dart';
 import 'package:edoo_klient/features/dashboard/dashboard_parser.dart';
 import 'package:edoo_klient/features/dashboard/dashboard_providers.dart';
 import 'package:edoo_klient/features/dashboard/dashboard_screen.dart';
@@ -162,7 +163,36 @@ void main() {
   });
 
   testWidgets('přehled', (t) async {
-    final d = parseDashboard(fixture('synthetic/dashboard.html'));
+    final base = parseDashboard(fixture('synthetic/dashboard.html'));
+    final d = Dashboard(
+      unread: base.unread,
+      unreadCount: base.unreadCount,
+      grades: [for (var i = 0; i < 6; i++) ...base.grades],
+      trends: const [1, .8, 1, 1, 1, .8, 1, 1],
+      attendance: const AttendanceSummary(
+        week: [
+          (label: 'Po', state: DayPresence.absent, note: ''),
+          (label: 'Út', state: DayPresence.notRecorded, note: ''),
+          (label: 'St', state: DayPresence.unknown, note: ''),
+          (label: 'Čt', state: DayPresence.unknown, note: ''),
+          (label: 'Pá', state: DayPresence.unknown, note: ''),
+        ],
+        totals: [
+          (label: 'Absence', count: 1),
+          (label: 'Absence omluvená', count: 12),
+          (label: 'Školní akce', count: 3),
+        ],
+      ),
+      achievements: [
+        for (final (n, x) in const [
+          ('Zlatý žák', 'course-golden'),
+          ('Stříbrný žák', 'course-silver'),
+          ('Bronzový žák', 'course-bronze'),
+          ('Zlatý spolužák', 'average-golden'),
+        ])
+          Achievement(name: n, date: '19. 6. 2026', tier: x),
+      ],
+    );
     final overrides = [
       dashboardProvider.overrideWith((ref) => data(d)),
       timetableWeekProvider.overrideWith(
@@ -179,7 +209,24 @@ void main() {
               for (var i = 0; i < 5; i++)
                 DateTime(monday.year, monday.month, monday.day + i),
             ],
+            events: [
+              TimetableEvent(
+                day: DateTime(2026, 12, 21),
+                title: 'Sportovní den',
+                allDay: false,
+                start: '08:15',
+                end: '10:20',
+              ),
+            ],
             lessons: [
+              Lesson(
+                id: 'x',
+                day: DateTime(2026, 12, 21),
+                period: 1,
+                subject: 'MAT',
+                teacher: 'Vzo',
+                room: '101',
+              ),
               for (final (p, s, t, r, x) in const [
                 (1, 'DEJ', 'Vzo', '101', false),
                 (2, 'FYZ', 'Smy', '205', false),
@@ -201,13 +248,19 @@ void main() {
         ),
       ),
     ];
-    await shot(t, 'prehled', const DashboardScreen(), overrides);
+    await shot(
+      t,
+      'prehled',
+      const DashboardScreen(),
+      overrides,
+      size: const Size(390, 1560),
+    );
     await shot(
       t,
       'prehled-pc',
       const DashboardScreen(),
       overrides,
-      size: const Size(1100, 760),
+      size: const Size(1000, 1080),
     );
   });
 

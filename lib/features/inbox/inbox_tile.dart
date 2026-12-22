@@ -1,162 +1,185 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/cz_date.dart';
 import '../../core/theme.dart';
+import '../../ui/edoo_box.dart';
 import 'inbox_models.dart';
-
-(IconData, Color) kindLook(InboxKind k, EdooColors e) => switch (k) {
-  InboxKind.message => (Icons.mail_outline, e.accent),
-  InboxKind.assignment => (Icons.home_work_outlined, const Color(0xFF9C6ADE)),
-  InboxKind.exam => (Icons.edit_note, const Color(0xFF2FA866)),
-  InboxKind.evaluation => (Icons.grade_outlined, e.gradeSummary),
-  InboxKind.event => (Icons.event_outlined, const Color(0xFF26A5B8)),
-  InboxKind.other => (Icons.notifications_none, e.muted),
-};
+import 'kind_icon.dart';
 
 enum InboxAction { reply, star, archive }
 
-/// Řádek Schránky: druh, název, odesílatel, datum a začátek textu.
+String _when(DateTime d) {
+  final date = '${d.day}. ${d.month}. ${d.year}';
+  return d.hour == 0 && d.minute == 0
+      ? date
+      : '$date, ${d.hour}:${d.minute.toString().padLeft(2, '0')}';
+}
+
+/// Karta položky jako ve Schránce na webu: ikona druhu v modrém rohu,
+/// akce vpravo dole, na širokém okně odesílatel ve vlastním sloupci.
 class InboxTile extends StatelessWidget {
   const InboxTile({
     super.key,
     required this.item,
-    required this.now,
     required this.onTap,
     this.onAction,
   });
 
   final InboxItem item;
-  final DateTime now;
   final VoidCallback onTap;
 
-  /// null = bez nabídky (Odeslané, Archiv).
+  /// null = bez akcí (Odeslané, Archiv).
   final void Function(InboxAction)? onAction;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => _card(context, box.maxWidth >= 640),
+  );
+
+  Widget _card(BuildContext context, bool wide) {
     final e = context.edoo;
-    final (icon, color) = kindLook(item.kind, e);
-    final muted = TextStyle(fontSize: 12.5, color: e.muted);
-    final sub = item.due ?? item.preview;
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            CircleAvatar(
-              radius: 19,
-              backgroundColor: color.withValues(alpha: 0.16),
-              child: item.mark == null || item.mark!.length > 3
-                  ? Icon(icon, size: 21, color: color)
-                  : Text(
-                      item.mark!,
-                      style: TextStyle(
-                        color: color,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+    final when = item.createdAt == null ? null : _when(item.createdAt!);
+    const text = TextStyle(fontSize: 15, height: 1.3);
+
+    final left = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: EdgeInsets.only(right: wide ? 0 : 56),
+          child: Text(
+            item.title,
+            style: const TextStyle(
+              fontSize: 18,
+              height: 1.25,
+              fontWeight: FontWeight.w700,
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+          ),
+        ),
+        Text(item.typeLabel, style: text),
+        if (item.due != null) Text(item.due!, style: text),
+        if (item.preview.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              item.preview,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: text,
+            ),
+          ),
+        if (item.mark != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              item.mark!,
+              style: TextStyle(fontSize: 18, color: e.gradeNormal),
+            ),
+          ),
+        if (item.needsAction)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              'Čeká na vyřízení',
+              style: TextStyle(
+                fontSize: 15,
+                color: e.changed,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+      ],
+    );
+
+    return EdooBox(
+      onTap: onTap,
+      child: Stack(
+        children: [
+          // Modrý roh s ikonou druhu.
+          Positioned(
+            top: 0,
+            right: 0,
+            child: Container(
+              width: 60,
+              height: 60,
+              alignment: const Alignment(0.35, -0.35),
+              decoration: BoxDecoration(
+                color: paleBlue(context),
+                borderRadius: const BorderRadius.only(
+                  bottomLeft: Radius.circular(60),
+                ),
+              ),
+              child: KindIcon(item.kind),
+            ),
+          ),
+          if (item.unread)
+            const Positioned(
+              left: 0,
+              top: 0,
+              bottom: 0,
+              child: ColoredBox(
+                color: Color(0xFFFFB03A),
+                child: SizedBox(width: 4),
+              ),
+            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 8, 6),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (wide)
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (item.unread)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 6),
-                          child: Icon(Icons.circle, size: 9, color: e.accent),
-                        ),
-                      if (item.starred)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 4),
-                          child: Icon(
-                            Icons.push_pin,
-                            size: 14,
-                            color: e.gradeSummary,
-                          ),
-                        ),
-                      Expanded(
+                      Expanded(child: left),
+                      const SizedBox(width: 16),
+                      SizedBox(
+                        width: 190,
                         child: Text(
-                          item.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: item.unread
-                                ? FontWeight.w800
-                                : FontWeight.w600,
-                          ),
+                          [item.sender, ?when].join('\n'),
+                          style: const TextStyle(fontSize: 15, height: 1.7),
                         ),
                       ),
-                      if (item.createdAt != null)
-                        Padding(
-                          padding: const EdgeInsets.only(left: 8),
-                          child: Text(
-                            shortCzDate(item.createdAt!, now),
-                            style: muted,
-                          ),
-                        ),
+                      const SizedBox(width: 60),
+                    ],
+                  )
+                else ...[
+                  left,
+                  const SizedBox(height: 14),
+                  Text([item.sender, ?when].join(', '), style: text),
+                ],
+                if (onAction == null)
+                  const SizedBox(height: 8)
+                else
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      if (item.replyHref != null)
+                        _action('Odpovědět', Icons.undo, InboxAction.reply),
+                      _action(
+                        'Archivovat',
+                        Icons.inventory_2_outlined,
+                        InboxAction.archive,
+                      ),
+                      _action(
+                        item.starred ? 'Odepnout' : 'Připnout na hlavní panel',
+                        item.starred ? Icons.push_pin : Icons.push_pin_outlined,
+                        InboxAction.star,
+                      ),
                     ],
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    [
-                      item.sender,
-                      item.typeLabel,
-                    ].where((s) => s.isNotEmpty).join(' · '),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: muted,
-                  ),
-                  if (sub.isNotEmpty)
-                    Text(
-                      sub,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 13.5),
-                    ),
-                  if (item.needsAction)
-                    Text(
-                      'Čeká na vyřízení',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: e.changed,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                ],
-              ),
+              ],
             ),
-            if (onAction == null)
-              const SizedBox(width: 8)
-            else
-              PopupMenuButton<InboxAction>(
-                tooltip: 'Možnosti',
-                icon: Icon(Icons.more_vert, size: 20, color: e.muted),
-                onSelected: onAction,
-                itemBuilder: (_) => [
-                  if (item.replyHref != null)
-                    const PopupMenuItem(
-                      value: InboxAction.reply,
-                      child: Text('Odpovědět'),
-                    ),
-                  PopupMenuItem(
-                    value: InboxAction.star,
-                    child: Text(item.starred ? 'Odepnout' : 'Připnout'),
-                  ),
-                  const PopupMenuItem(
-                    value: InboxAction.archive,
-                    child: Text('Archivovat'),
-                  ),
-                ],
-              ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
+
+  Widget _action(String tip, IconData icon, InboxAction a) => Builder(
+    builder: (context) => IconButton(
+      tooltip: tip,
+      visualDensity: VisualDensity.compact,
+      icon: Icon(icon, size: 21, color: context.edoo.accent),
+      onPressed: () => onAction!(a),
+    ),
+  );
 }

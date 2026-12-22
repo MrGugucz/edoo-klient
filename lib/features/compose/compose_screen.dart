@@ -9,6 +9,7 @@ import '../../core/providers.dart';
 import '../../core/settings.dart';
 import '../../core/theme.dart';
 import '../../dev/dev_dump.dart';
+import '../../ui/edoo_box.dart';
 import '../../ui/skeleton.dart';
 import '../../ui/status_message.dart';
 import '../detail/detail_view.dart' show fileIcon;
@@ -18,6 +19,7 @@ import '../shell/fallback_page.dart';
 import '../shell/native_routes.dart';
 import '../shell/page_url.dart';
 import 'compose_controller.dart';
+import 'compose_form.dart';
 import 'draft_store.dart';
 import 'markup.dart';
 import 'recipients_picker.dart';
@@ -227,16 +229,6 @@ class _ComposeScreenState extends ConsumerState<ComposeScreen> {
               icon: const Icon(Icons.delete_outline),
               onPressed: _discard,
             ),
-          IconButton(
-            tooltip: 'Přiložit soubor',
-            icon: const Icon(Icons.attach_file),
-            onPressed: editing ? _attach : null,
-          ),
-          IconButton(
-            tooltip: 'Odeslat',
-            icon: const Icon(Icons.send),
-            onPressed: editing ? _send : null,
-          ),
         ],
       ),
       body: switch (_c.phase) {
@@ -287,136 +279,14 @@ class _ComposeScreenState extends ConsumerState<ComposeScreen> {
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 820),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text('Komu:', style: TextStyle(color: e.muted)),
-                        if (f.fixedRecipient != null)
-                          Chip(label: Text(f.fixedRecipient!)),
-                        for (final r in f.options)
-                          if (_c.recipients.contains(r.id))
-                            InputChip(
-                              label: Text(r.name),
-                              onDeleted: editing
-                                  ? () => _c.setRecipients(
-                                      {..._c.recipients}..remove(r.id),
-                                    )
-                                  : null,
-                            ),
-                        ActionChip(
-                          avatar: const Icon(Icons.person_add_alt, size: 18),
-                          label: Text(
-                            f.fixedRecipient == null
-                                ? 'Přidat příjemce'
-                                : 'Kopie',
-                          ),
-                          onPressed: editing
-                              ? () async {
-                                  final r = await pickRecipients(
-                                    context,
-                                    f.options,
-                                    _c.recipients,
-                                  );
-                                  if (r != null && mounted) _c.setRecipients(r);
-                                }
-                              : null,
-                        ),
-                      ],
+                child: EdooBox(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 18, 16, 18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: _fields(context, f, editing),
                     ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      key: const Key('subject'),
-                      controller: _subject,
-                      enabled: editing,
-                      textCapitalization: TextCapitalization.sentences,
-                      decoration: const InputDecoration(
-                        labelText: 'Předmět',
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      children: [
-                        for (final (tip, icon, action) in [
-                          (
-                            'Tučně',
-                            Icons.format_bold,
-                            () => _format((v) => toggleWrap(v, '**')),
-                          ),
-                          (
-                            'Kurzíva',
-                            Icons.format_italic,
-                            () => _format((v) => toggleWrap(v, '*')),
-                          ),
-                          (
-                            'Podtržení',
-                            Icons.format_underlined,
-                            () => _format((v) => toggleWrap(v, '__')),
-                          ),
-                          (
-                            'Odrážky',
-                            Icons.format_list_bulleted,
-                            () => _format((v) => toggleList(v, ordered: false)),
-                          ),
-                          (
-                            'Číslování',
-                            Icons.format_list_numbered,
-                            () => _format((v) => toggleList(v, ordered: true)),
-                          ),
-                        ])
-                          // Ať klepnutí nesebere poli výběr.
-                          ExcludeFocus(
-                            child: IconButton(
-                              tooltip: tip,
-                              icon: Icon(icon),
-                              onPressed: editing ? action : null,
-                            ),
-                          ),
-                      ],
-                    ),
-                    TextField(
-                      key: const Key('content'),
-                      controller: _text,
-                      enabled: editing,
-                      minLines: 8,
-                      maxLines: null,
-                      textCapitalization: TextCapitalization.sentences,
-                      decoration: const InputDecoration(
-                        hintText: 'Text zprávy',
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                    for (final (i, a) in _c.files.indexed)
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: Icon(fileIcon(a.name), color: e.accent),
-                        title: Text(a.name),
-                        subtitle: Text(
-                          a.size < 1048576
-                              ? '${(a.size / 1024).ceil()} kB'
-                              : '${(a.size / 1048576).toStringAsFixed(1)} MB',
-                        ),
-                        trailing: IconButton(
-                          tooltip: 'Odebrat',
-                          icon: const Icon(Icons.close),
-                          onPressed: editing ? () => _c.removeFile(i) : null,
-                        ),
-                      ),
-                    if (f.quoteHtml.trim().isNotEmpty)
-                      ExpansionTile(
-                        tilePadding: EdgeInsets.zero,
-                        title: Text(
-                          'Původní zpráva',
-                          style: TextStyle(color: e.muted),
-                        ),
-                        children: [RichHtml(f.quoteHtml, onLink: (_) {})],
-                      ),
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -424,6 +294,195 @@ class _ComposeScreenState extends ConsumerState<ComposeScreen> {
         ),
       ],
     );
+  }
+
+  Future<void> _pick(ComposeForm f) async {
+    final r = await pickRecipients(context, f.options, _c.recipients);
+    if (r != null && mounted) _c.setRecipients(r);
+  }
+
+  /// Pole pod sebou s popisky nad nimi, jako formulář na webu.
+  List<Widget> _fields(BuildContext context, ComposeForm f, bool editing) {
+    final e = context.edoo;
+    final line = BorderSide(
+      color: Theme.of(context).brightness == Brightness.dark
+          ? const Color(0xFF4A515B)
+          : const Color(0xFFB9BDC2),
+    );
+    final frame = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(5),
+      borderSide: line,
+    );
+    Widget label(String s) => Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Text(s, style: TextStyle(fontSize: 15, color: e.muted)),
+    );
+    return [
+      if (f.fixedRecipient != null) ...[
+        label('Příjemce:'),
+        Text(
+          f.fixedRecipient!,
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 14),
+      ],
+      label(f.fixedRecipient == null ? 'Příjemci:' : 'Kopie:'),
+      InkWell(
+        key: const Key('recipients'),
+        borderRadius: BorderRadius.circular(5),
+        onTap: editing ? () => _pick(f) : null,
+        child: InputDecorator(
+          decoration: InputDecoration(
+            isDense: true,
+            contentPadding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
+            border: frame,
+            enabledBorder: frame,
+            suffixIcon: Icon(Icons.keyboard_arrow_down, color: e.accent),
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 32),
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                for (final r in f.options)
+                  if (_c.recipients.contains(r.id))
+                    InputChip(
+                      visualDensity: VisualDensity.compact,
+                      backgroundColor: paleBlue(context),
+                      side: BorderSide.none,
+                      label: Text(r.name),
+                      onDeleted: editing
+                          ? () => _c.setRecipients(
+                              {..._c.recipients}..remove(r.id),
+                            )
+                          : null,
+                    ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      const SizedBox(height: 14),
+      label('Předmět:'),
+      TextField(
+        key: const Key('subject'),
+        controller: _subject,
+        enabled: editing,
+        textCapitalization: TextCapitalization.sentences,
+        decoration: InputDecoration(
+          isDense: true,
+          border: frame,
+          enabledBorder: frame,
+        ),
+      ),
+      const SizedBox(height: 14),
+      label('Obsah:'),
+      Container(
+        decoration: BoxDecoration(border: Border.fromBorderSide(line)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Wrap(
+              children: [
+                for (final (tip, icon, action) in [
+                  (
+                    'Tučně',
+                    Icons.format_bold,
+                    () => _format((v) => toggleWrap(v, '**')),
+                  ),
+                  (
+                    'Kurzíva',
+                    Icons.format_italic,
+                    () => _format((v) => toggleWrap(v, '*')),
+                  ),
+                  (
+                    'Podtržení',
+                    Icons.format_underlined,
+                    () => _format((v) => toggleWrap(v, '__')),
+                  ),
+                  (
+                    'Odrážky',
+                    Icons.format_list_bulleted,
+                    () => _format((v) => toggleList(v, ordered: false)),
+                  ),
+                  (
+                    'Číslování',
+                    Icons.format_list_numbered,
+                    () => _format((v) => toggleList(v, ordered: true)),
+                  ),
+                ])
+                  // Ať klepnutí nesebere poli výběr.
+                  ExcludeFocus(
+                    child: IconButton(
+                      tooltip: tip,
+                      icon: Icon(icon, size: 21),
+                      onPressed: editing ? action : null,
+                    ),
+                  ),
+              ],
+            ),
+            Divider(height: 1, color: line.color),
+            TextField(
+              key: const Key('content'),
+              controller: _text,
+              enabled: editing,
+              minLines: 8,
+              maxLines: null,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                border: InputBorder.none,
+                contentPadding: EdgeInsets.all(12),
+              ),
+            ),
+          ],
+        ),
+      ),
+      for (final (i, a) in _c.files.indexed)
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(fileIcon(a.name), color: e.accent),
+          title: Text(a.name),
+          subtitle: Text(
+            a.size < 1048576
+                ? '${(a.size / 1024).ceil()} kB'
+                : '${(a.size / 1048576).toStringAsFixed(1)} MB',
+          ),
+          trailing: IconButton(
+            tooltip: 'Odebrat',
+            icon: const Icon(Icons.close),
+            onPressed: editing ? () => _c.removeFile(i) : null,
+          ),
+        ),
+      TextButton.icon(
+        onPressed: editing ? _attach : null,
+        icon: const Icon(Icons.attach_file, size: 18),
+        label: const Text(
+          'Přiložit soubory…',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+        ),
+      ),
+      if (f.quoteHtml.trim().isNotEmpty)
+        ExpansionTile(
+          tilePadding: EdgeInsets.zero,
+          title: Text('Původní zpráva', style: TextStyle(color: e.muted)),
+          children: [RichHtml(f.quoteHtml, onLink: (_) {})],
+        ),
+      Divider(color: e.cardBorder),
+      const SizedBox(height: 4),
+      FilledButton(
+        key: const Key('send'),
+        style: FilledButton.styleFrom(
+          backgroundColor: const Color(0xFF377FEA),
+          foregroundColor: Colors.white,
+          padding: const EdgeInsets.symmetric(horizontal: 22),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+        ),
+        onPressed: editing ? _send : null,
+        child: const Text('Odeslat', style: TextStyle(fontSize: 16)),
+      ),
+    ];
   }
 
   Widget _uncertain(BuildContext context) => Container(

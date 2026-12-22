@@ -16,6 +16,7 @@ import 'package:edoo_klient/features/inbox/inbox_models.dart';
 import 'package:edoo_klient/features/shell/menu_provider.dart';
 import 'package:edoo_klient/features/timetable/timetable_models.dart';
 import 'package:edoo_klient/features/timetable/timetable_providers.dart';
+import 'package:edoo_klient/features/timetable/timetable_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -30,7 +31,12 @@ const _empty = '<html><body><a href="/user/logout">Odhlásit</a></body></html>';
 Lesson lesson(DateTime day, int period, String subject) =>
     Lesson(id: '$day$period', day: day, period: period, subject: subject);
 
-TimetableWeek week(DateTime monday, List<Lesson> lessons) => TimetableWeek(
+TimetableWeek week(
+  DateTime monday,
+  List<Lesson> lessons, [
+  List<TimetableEvent> events = const [],
+]) => TimetableWeek(
+  events: events,
   monday: monday,
   periods: const [
     Period(number: 1, start: '07:30', end: '08:15'),
@@ -124,6 +130,23 @@ void main() {
       expect(day(DateTime(2026, 12, 19, 12)), DateTime(2026, 12, 22));
       expect(day(DateTime(2026, 12, 23)), isNull);
     });
+
+    test('týden, kde zbývá jen akce, se nepřeskočí', () {
+      final onlyEvent = week(
+        nextMon,
+        [lesson(DateTime(2026, 12, 21), 1, 'A')],
+        [
+          TimetableEvent(
+            day: DateTime(2026, 12, 23),
+            title: 'Projektový den',
+            allDay: true,
+          ),
+        ],
+      );
+      final weeks = [onlyEvent, week(DateTime(2026, 12, 28), const [])];
+      expect(upcomingWeek(weeks, DateTime(2026, 12, 22, 9)), onlyEvent);
+      expect(upcomingWeek(weeks, DateTime(2026, 12, 24)), isNull);
+    });
   });
 
   group('stažení', () {
@@ -193,6 +216,29 @@ void main() {
       expect(res.state.data!.unread.single.title, 'Výlet do hor');
       expect(res.state.data!.unreadCount, 1);
     });
+
+    test('vše přečtené: při chybě se vrátí, jinak zmizí vše', () async {
+      final res = c.read(dashboardResourceProvider);
+      await res.refresh();
+      await expectLater(
+        c.read(dashboardActionsProvider).markAllRead(),
+        throwsA(anything),
+      );
+      expect(res.state.data!.unread, hasLength(2));
+      expect(res.state.data!.unreadCount, 2);
+
+      const path = '/?do=dashboard-whatsNew-markAllAsRead';
+      adapter
+        ..on('GET', path, (_) => FakeReply(200, loggedInStub))
+        ..on(
+          'GET',
+          '/overview/updates',
+          (_) => FakeReply(200, fixture('synthetic/inbox.html')),
+        );
+      await c.read(dashboardActionsProvider).markAllRead();
+      expect(res.state.data!.unread, isEmpty);
+      expect(res.state.data!.unreadCount, 0);
+    });
   });
 
   group('obrazovka', () {
@@ -245,7 +291,7 @@ void main() {
           'Kmitání',
           'Souhlas s focením',
           '2+',
-          'Rozvrh dnes',
+          'DEJ',
           'Docházka',
           'Zlatý žák',
         ]) {
@@ -254,12 +300,56 @@ void main() {
       });
     }
 
+    testWidgets('mřížka: akce přes své hodiny, souběh pod sebe', (t) async {
+      final mon = DateTime(2026, 12, 14);
+      t.view.physicalSize = const Size(800, 600);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(Brightness.light),
+          home: Scaffold(
+            body: WeekGrid(
+              embedded: true,
+              week: week(
+                mon,
+                [lesson(mon, 1, 'DEJ')],
+                [
+                  TimetableEvent(
+                    day: mon,
+                    title: 'Sportovní den',
+                    allDay: false,
+                    start: '07:30',
+                    end: '09:10',
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(t.takeException(), isNull);
+      expect(find.text('Po'), findsOne);
+      expect(find.text('Út'), findsNothing); // prázdný den
+      final event = t.getRect(
+        find.ancestor(
+          of: find.text('Sportovní den'),
+          matching: find.byType(InkWell),
+        ),
+      );
+      final dej = t.getRect(
+        find.ancestor(of: find.text('DEJ'), matching: find.byType(InkWell)),
+      );
+      expect(event.width, greaterThan(dej.width * 1.9));
+      expect(dej.top, greaterThanOrEqualTo(event.bottom));
+    });
+
     testWidgets('prázdný Přehled: jen co dává smysl', (t) async {
       await pump(t, const Size(375, 1200), parseDashboard(_empty));
       expect(find.text('Vše je přečtené'), findsOne);
       expect(find.text('Vše je vyřízené'), findsOne);
       expect(find.text('Docházka'), findsNothing);
-      expect(find.text('Poslední známky'), findsNothing);
+      expect(find.text('Přejít na hodnocení po předmětech'), findsNothing);
       expect(t.takeException(), isNull);
     });
   });

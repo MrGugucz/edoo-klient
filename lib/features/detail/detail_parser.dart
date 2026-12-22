@@ -20,13 +20,17 @@ DetailPage parseDetail(String source) {
   }
   final name = root.querySelector('.detail-object-name');
   final rows = <DetailRow>[];
+  var titleLabel = '';
   for (final r in all) {
     final value = r.querySelector('.ft_c2');
     final label = cleanText(r.querySelector('.ft_c1')?.text ?? '')
         .replaceFirst(RegExp(r':$'), '');
     if (value == null || label.isEmpty) continue;
     if (r.classes.contains('translate-container')) continue;
-    if (name != null && value.contains(name)) continue; // je v titulku
+    if (name != null && value.contains(name)) {
+      titleLabel = label;
+      continue;
+    }
     final text = cleanText(value.text);
     if (value.classes.contains('rich_content')) {
       if (_empty(text) && value.querySelector('img') == null) continue;
@@ -44,6 +48,7 @@ DetailPage parseDetail(String source) {
   return DetailPage(
     heading: heading,
     title: name == null ? heading : cleanText(name.text),
+    titleLabel: titleLabel,
     rows: rows,
     files: [
       for (final f in root.querySelectorAll('.files_table ul.table_row'))

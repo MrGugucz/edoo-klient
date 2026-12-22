@@ -21,6 +21,7 @@ class DetailPage {
     required this.heading,
     required this.title,
     required this.rows,
+    this.titleLabel = '',
     this.files = const [],
     this.replyHref,
     this.hasForm = false,
@@ -28,6 +29,9 @@ class DetailPage {
 
   final String heading;
   final String title;
+
+  /// Jak se název na stránce jmenuje („Předmět“, „Název události“).
+  final String titleLabel;
   final List<DetailRow> rows;
   final List<DetailFile> files;
   final String? replyHref;
@@ -38,6 +42,7 @@ class DetailPage {
   Map<String, Object?> toJson() => {
     'heading': heading,
     'title': title,
+    'titleLabel': titleLabel,
     'rows': [
       for (final r in rows)
         {'l': r.label, 't': r.text, 'h': r.html, 'u': r.href},
@@ -52,6 +57,7 @@ class DetailPage {
   factory DetailPage.fromJson(Map<String, Object?> j) => DetailPage(
     heading: j['heading']! as String,
     title: j['title']! as String,
+    titleLabel: j['titleLabel']! as String,
     rows: [
       for (final r in (j['rows']! as List).cast<Map>())
         DetailRow(
