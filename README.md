@@ -29,12 +29,16 @@ nativním rozhraní: **okamžitě z cache**, s tichou obnovou na pozadí a před
 ## Funkce
 
 - **Rozvrh** – týdenní mřížka i denní pohled, změny a zrušené hodiny, detail hodiny
-  (učitel, učebna, učivo) bez dalšího načítání. Sousední týdny se přednačítají na pozadí.
+  (učitel, učebna, učivo) bez dalšího načítání. Týdny až do konce školního roku se
+  přednačítají na pozadí.
 - **Hodnocení** – výpis všech známek včetně vah a přehled po předmětech s váženým průměrem.
 - **Kalkulačka průměru** – přidejte si hypotetické známky a hned uvidíte, jak se změní průměr.
   Počítá stejným vzorcem jako Edookit.
 - **Okamžité zobrazení** – rozvrh a hodnocení se ukazují z cache a obnovují se na pozadí
   (stale-while-revalidate).
+- **Funguje i bez připojení** – ukáže naposledy stažená data a kdy se stáhla.
+- **Přihlášení se obnovuje samo**, dokud si vás Plus4U pamatuje.
+- **Automatické aktualizace** – nová verze se nabídne přímo v aplikaci.
 - **Světlý a tmavý motiv**, nebo podle systému.
 - **Všechny ostatní sekce** Edookitu jsou dostupné přes záložku *Více* – zatím jako původní
   stránka školy upravená do vzhledu aplikace (včetně tmavého motivu).
@@ -46,7 +50,19 @@ Hotové soubory jsou v sekci [Releases](https://github.com/MrGugucz/edoo-klient/
 | Platforma | Soubor | Instalace |
 |-----------|--------|-----------|
 | Android | `edoo-klient-<verze>.apk` | Otevřete soubor v telefonu a povolte instalaci z neznámých zdrojů. |
-| Windows 10/11 | `edoo-klient-<verze>-windows.zip` | Rozbalte a spusťte `edoo_klient.exe`. |
+| Windows 10/11 | `edoo-klient-<verze>-setup.exe` | Spusťte instalátor, práva správce nejsou potřeba. |
+| Windows bez instalace | `edoo-klient-<verze>-windows.zip` | Rozbalte a spusťte `edoo_klient.exe`. |
+
+> [!TIP]
+> Aplikace pro Windows nemá placený podpisový certifikát, proto se při prvním spuštění může
+> objevit varování SmartScreen. Pokračujte přes **Další informace → Přesto spustit**.
+
+### Aktualizace
+
+Aplikace jednou denně zkontroluje vydání na GitHubu a novou verzi nabídne dole na obrazovce;
+ručně to jde v *Více → Nastavení aplikace → Zkontrolovat aktualizace*. Stažený soubor se před
+instalací ověří podle otisku SHA-256. Na Androidu je při první aktualizaci potřeba povolit
+instalaci z této aplikace. Předběžné verze se nabízejí jen těm, kdo předběžnou verzi používají.
 
 ## První spuštění
 
@@ -59,7 +75,8 @@ Hotové soubory jsou v sekci [Releases](https://github.com/MrGugucz/edoo-klient/
 - Přihlášení probíhá **přímo na stránkách Plus4U** ve vestavěném prohlížeči. Aplikace vaše heslo
   ani ověřovací kód nikdy nevidí – převezme pouze přihlašovací cookies vaší školy.
 - Cookies se ukládají **šifrovaně** v zabezpečeném úložišti systému.
-- Aplikace sama **neposílá žádnou telemetrii**; rozvrh a hodnocení stahuje přímo ze serveru vaší školy.
+- Aplikace sama **neposílá žádnou telemetrii**; rozvrh a hodnocení stahuje přímo ze serveru vaší školy
+  a kvůli aktualizacím se ptá GitHubu na seznam vydání.
   Sekce zobrazené jako původní stránka Edookitu ale načítají i služby, které používá samotný web
   (např. Google Analytics a Firebase), stejně jako v prohlížeči.
 - Přihlášení udržuje stejným způsobem jako web a při odhlášení session na serveru ukončí.
@@ -69,6 +86,8 @@ Hotové soubory jsou v sekci [Releases](https://github.com/MrGugucz/edoo-klient/
 | Volba | Popis |
 |-------|-------|
 | Motiv | Podle systému / Světlý / Tmavý |
+| Přednačítat i na mobilních datech | Vypnuto = data se dopředu stahují jen na Wi-Fi |
+| Zkontrolovat aktualizace | Ukáže nainstalovanou verzi a vyhledá novější |
 | Smazat uložená data | Vymaže cache; přihlášení zůstane |
 | Záznam chyb | Technický log, který lze zkopírovat a přiložit k nahlášení problému |
 
@@ -92,6 +111,7 @@ flutter run -d windows
 | `lib/features/login/` | přihlášení přes Plus4U ve webview |
 | `lib/features/timetable/` | parser a obrazovky rozvrhu |
 | `lib/features/grades/` | parser hodnocení, vážený průměr a kalkulačka |
+| `lib/features/update/` | kontrola, ověření a instalace nové verze |
 | `lib/features/shell/` | navigace, menu *Více* a záložní zobrazení webu |
 | `test/` | jednotkové testy parserů, cache a session nad anonymizovanými vzorky HTML |
 | `docs/` | návrh a plán vývoje |
@@ -102,7 +122,7 @@ a po přednačtení se filtr vždy vrátí na aktuální týden – web tak uži
 
 ### Vydání nové verze
 
-GitHub Actions sestaví APK i Windows ZIP a vytvoří release po pushnutí tagu `v*`
+GitHub Actions sestaví APK, Windows instalátor a ZIP a vytvoří release po pushnutí tagu `v*`
 (tag s pomlčkou, např. `v0.2.0-beta`, vyjde jako předběžná verze):
 
 ```powershell
