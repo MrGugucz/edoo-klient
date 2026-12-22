@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -103,11 +104,13 @@ void main() {
     late DraftStore drafts;
     late FetchQueue queue;
     late int expired;
+    late List<String> sent;
 
     setUp(() async {
       SharedPreferences.setMockInitialValues({});
       drafts = DraftStore(await SharedPreferences.getInstance());
       expired = 0;
+      sent = ['Starší zpráva'];
       queue = FetchQueue(onSessionExpired: () => expired++);
       adapter = FakeAdapter()
         ..on(
@@ -120,7 +123,15 @@ void main() {
           _reply,
           (_) => FakeReply(200, fixture('synthetic/compose_reply.html')),
         )
-        ..on('GET', '/overview/sent', (_) => FakeReply(200, loggedInStub));
+        ..on(
+          'GET',
+          '/overview/sent',
+          (_) => FakeReply(
+            200,
+            '$loggedInStub<div id="inbox-grid">'
+            '${sent.map((s) => '<div class="item">$s</div>').join()}</div>',
+          ),
+        );
     });
 
     ComposeController make([String path = '/messages/new']) =>
@@ -135,6 +146,7 @@ void main() {
           queue: queue,
           drafts: drafts,
           onExpired: () => expired++,
+          verifyDelays: const [Duration.zero, Duration.zero],
         );
 
     Future<ComposeController> filled() async {
@@ -154,18 +166,23 @@ void main() {
         'location': [to],
       },
     );
+    FakeReply accept(RequestOptions _) {
+      sent.insert(0, 'Dotaz');
+      return redirect('/overview/sent');
+    }
+
     int posts() => adapter.log.where((o) => o.method == 'POST').length;
+    FormData posted() =>
+        adapter.log.singleWhere((o) => o.method == 'POST').data as FormData;
 
     test('pošle všechna pole právě jednou a smaže koncept', () async {
-      adapter.on('POST', '/messages/new', (_) => redirect('/overview/sent'));
+      adapter.on('POST', '/messages/new', accept);
       final c = await filled();
-      expect(drafts.load('/messages/new')!.subject, 'Dotaz');
+      expect(drafts.load(c.draftKey)!.subject, 'Dotaz');
       await Future.wait([c.send(), c.send()]);
       expect(c.phase, ComposePhase.sent);
       expect(posts(), 1);
-      final data =
-          adapter.log.singleWhere((o) => o.method == 'POST').data as FormData;
-      expect(data.fields.map((e) => '${e.key}=${e.value}').toSet(), {
+      expect(posted().fields.map((e) => '${e.key}=${e.value}').toSet(), {
         '_submit=Odeslat',
         'token_form=token-1',
         'editorStatus=on',
@@ -175,12 +192,15 @@ void main() {
         'subject=Dotaz',
         'content=<p>Dobrý <strong>den</strong></p>',
       });
-      expect(drafts.load('/messages/new'), isNull);
+      expect(drafts.load(c.draftKey), isNull);
     });
 
     test('odpověď přiloží citaci a nepotřebuje příjemce', () async {
       final f = parseCompose(fixture('synthetic/compose_reply.html'));
-      adapter.on('POST', f.action, (_) => redirect('/overview/sent'));
+      adapter.on('POST', f.action, (_) {
+        sent.insert(0, 'RE: Výlet do hor');
+        return redirect('/overview/sent');
+      });
       final c = make(_reply);
       await c.load();
       expect(c.subject, 'RE: Výlet do hor');
@@ -188,9 +208,10 @@ void main() {
       c.setText('Děkuji');
       expect(c.problem, isNull);
       await c.send();
-      final data =
-          adapter.log.singleWhere((o) => o.method == 'POST').data as FormData;
-      final content = data.fields.singleWhere((e) => e.key == 'content').value;
+      expect(c.phase, ComposePhase.sent);
+      final content = posted().fields
+          .singleWhere((e) => e.key == 'content')
+          .value;
       expect(content, startsWith('<p>Děkuji</p><br><br>-----'));
     });
 
@@ -206,72 +227,157 @@ void main() {
       expect(posts(), 0);
     });
 
+    test('„odesláno“ jen když je zpráva v Odeslaných', () async {
+      adapter.on('POST', '/messages/new', (_) => redirect('/overview/sent'));
+      final c = await filled();
+      await c.send();
+      expect(c.phase, ComposePhase.uncertain);
+      expect(drafts.load(c.draftKey)!.text, 'Dobrý **den**');
+    });
+
+    /// Přesně to, co dio hlásí, když server spojení zavře po odeslání.
+    Never drop(RequestOptions o) => throw DioException.connectionError(
+      requestOptions: o,
+      reason: 'closed',
+      error: const HttpException(
+        'Connection closed before full header was received',
+      ),
+    );
+
     test('výpadek: nevíme → nic neopakovat, text zůstane', () async {
-      adapter.on(
-        'POST',
-        '/messages/new',
-        (_) => throw const HttpException('closed'),
-      );
+      adapter.on('POST', '/messages/new', drop);
       final c = await filled();
       await c.send();
       expect(c.phase, ComposePhase.uncertain);
       await c.send();
       expect(posts(), 1);
       expect(c.text, 'Dobrý **den**');
-      expect(drafts.load('/messages/new')!.text, 'Dobrý **den**');
-      c.resumeEditing();
-      expect(c.phase, ComposePhase.editing);
+
+      // Nejistota přežije i zavření obrazovky nebo aplikace.
+      final again = make();
+      await again.load();
+      expect(again.phase, ComposePhase.uncertain);
+      await again.send();
+      expect(posts(), 1);
+      again.resumeEditing();
+      expect(again.phase, ComposePhase.editing);
+      final third = make();
+      await third.load();
+      expect(third.phase, ComposePhase.editing);
+    });
+
+    test('výpadek, ale zpráva v Odeslaných je → odesláno', () async {
+      adapter.on('POST', '/messages/new', (o) {
+        sent.insert(0, 'Dotaz');
+        drop(o);
+      });
+      final c = await filled();
+      await c.send();
+      expect(c.phase, ComposePhase.sent);
+      expect(posts(), 1);
     });
 
     test('offline: jistě neodešlo, dá se zkusit znovu', () async {
-      adapter.on(
-        'POST',
-        '/messages/new',
-        (o) =>
-            throw DioException.connectionError(requestOptions: o, reason: 'x'),
-      );
       final c = await filled();
+      adapter.on(
+        'GET',
+        '/messages/new',
+        (_) => throw const SocketException('Failed host lookup'),
+      );
       await c.send();
+      expect(posts(), 0);
       expect(c.phase, ComposePhase.editing);
       expect(c.message, contains('neodeslala'));
     });
 
     test('vypršení: nový token, text zůstane, samo neodešle', () async {
-      adapter.on('POST', '/messages/new', (_) => redirect('/user/login'));
+      final c = await filled();
+      var logged = false;
+      adapter.on(
+        'GET',
+        '/messages/new',
+        (_) => logged
+            ? FakeReply(
+                200,
+                fixture('synthetic/compose_new.html')
+                    .replaceFirst('token-1', 'token-2'),
+              )
+            : redirect('/user/login'),
+      );
+      adapter.on('GET', '/user/login', (_) => FakeReply(200, 'login'));
+      final sending = c.send();
+      await pumpEventQueue();
+      expect(expired, greaterThan(0));
+      logged = true; // aplikace mezitím obnovila přihlášení
+      queue.resume();
+      await sending;
+      expect(posts(), 0);
+      expect(c.phase, ComposePhase.editing);
+      expect(c.form!.hidden['token_form'], 'token-2');
+      expect(c.text, 'Dobrý **den**');
+      expect(c.recipients, {'5', '7'});
+    });
+
+    test('mezitím se přihlásil někdo jiný → neodešle', () async {
       final c = await filled();
       adapter.on(
         'GET',
         '/messages/new',
         (_) => FakeReply(
           200,
-          fixture('synthetic/compose_new.html')
-              .replaceFirst('token-1', 'token-2'),
+          fixture('synthetic/compose_new.html').replaceFirst('"1-1"', '"2-2"'),
         ),
       );
       await c.send();
-      expect(expired, 1);
-      expect(c.phase, ComposePhase.editing);
-      expect(c.form!.hidden['token_form'], 'token-2');
-      expect(c.text, 'Dobrý **den**');
-      expect(c.recipients, {'5', '7'});
-      expect(posts(), 1);
+      expect(posts(), 0);
+      expect(c.message, contains('jiný účet'));
+      // A jeho nová zpráva nezačne cizím textem.
+      final other = make();
+      await other.load();
+      expect(other.text, '');
     });
 
     test('server vrátí formulář s chybou → neodesláno', () async {
-      final back = fixture('synthetic/compose_new.html')
-          .replaceFirst(
-            '<textarea name="content" required></textarea>',
-            '<div class="flash error">Příjemce neexistuje</div>'
-                '<textarea name="content">&lt;p&gt;Dobrý '
-                '&lt;strong&gt;den&lt;/strong&gt;&lt;/p&gt;</textarea>',
-          )
-          .replaceFirst('token-1', 'token-3');
+      final back = fixture('synthetic/compose_new.html').replaceFirst(
+        '<textarea name="content" required></textarea>',
+        '<div class="flash error">Příjemce neexistuje</div>'
+            '<textarea name="content"></textarea>',
+      );
       adapter.on('POST', '/messages/new', (_) => FakeReply(200, back));
       final c = await filled();
       await c.send();
       expect(c.phase, ComposePhase.editing);
       expect(c.message, contains('Příjemce neexistuje'));
-      expect(c.form!.hidden['token_form'], 'token-3');
+    });
+
+    test('návrat během odesílání: nová obrazovka počká na výsledek', () async {
+      final gate = Completer<void>();
+      final slow = _SlowClient(adapter, gate);
+      adapter.on('POST', '/messages/new', accept);
+      final c = ComposeController(
+        path: '/messages/new',
+        client: slow,
+        queue: queue,
+        drafts: drafts,
+        onExpired: () {},
+        verifyDelays: const [Duration.zero],
+      );
+      await c.load();
+      c
+        ..setRecipients({'5'})
+        ..setSubject('Dotaz')
+        ..setText('x');
+      final sending = c.send();
+      await pumpEventQueue();
+      final again = make();
+      final loading = again.load();
+      await pumpEventQueue();
+      expect(again.phase, ComposePhase.loading);
+      gate.complete();
+      await Future.wait([sending, loading]);
+      expect(c.phase, ComposePhase.sent);
+      expect(again.text, '');
+      expect(posts(), 1);
     });
 
     test('přílohy: moc velká a moc souborů', () async {
@@ -295,11 +401,11 @@ void main() {
       expect(c.subject, 'Dotaz');
       expect(c.recipients, {'5', '7'});
       await drafts.clear();
-      expect(drafts.load('/messages/new'), isNull);
+      expect(drafts.load(c.draftKey), isNull);
     });
 
     testWidgets('obrazovka na telefonu: vyplnit a potvrdit', (t) async {
-      adapter.on('POST', '/messages/new', (_) => redirect('/overview/sent'));
+      adapter.on('POST', '/messages/new', accept);
       final prefs = await SharedPreferences.getInstance();
       final c = make();
       await t.runAsync(c.load);
@@ -344,4 +450,26 @@ void main() {
       expect(t.takeException(), isNull);
     });
   });
+}
+
+/// POST čeká na [gate].
+class _SlowClient extends EdooClient {
+  _SlowClient(FakeAdapter a, this.gate)
+    : super(
+        host: 'skola.edookit.net',
+        vault: MemoryCookieVault(),
+        dio: Dio()..httpClientAdapter = a,
+        retryDelays: const [],
+      );
+  final Completer<void> gate;
+
+  @override
+  Future<String?> postMultipart(
+    String action,
+    Map<String, List<String>> fields,
+    List<({String field, String name, File file})> files,
+  ) async {
+    await gate.future;
+    return super.postMultipart(action, fields, files);
+  }
 }

@@ -57,6 +57,7 @@ void main() {
       (o) => throw DioException.connectionError(
         requestOptions: o,
         reason: 'bez sítě',
+        error: const SocketException('Failed host lookup'),
       ),
     );
     await expectLater(client.act(action), throwsA(predicate(isOfflineError)));

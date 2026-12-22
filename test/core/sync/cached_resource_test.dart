@@ -37,6 +37,8 @@ void main() {
     expect(states[0].refreshing, isTrue);
     expect(states[1].data, 'B');
     expect(states[1].refreshing, isFalse);
+    await pumpEventQueue(); // na disk se zapisuje až po zobrazení
+    await cache.flush();
     expect((await cache.read('k'))!.json, 'B');
   });
 

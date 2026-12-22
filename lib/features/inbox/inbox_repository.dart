@@ -20,11 +20,29 @@ enum InboxBox {
 /// Schránka a akce s ní. Akce se projeví hned; když ji server neprovede,
 /// vrátí se původní stav. Na server jde každá právě jednou.
 class InboxRepository {
-  InboxRepository(this._client, this._queue, this._cache);
+  InboxRepository(
+    this._client,
+    this._queue,
+    this._cache, {
+    DateTime Function()? now,
+  }) : _now = now ?? DateTime.now;
 
   final EdooClient _client;
   final FetchQueue _queue;
   final CacheStore _cache;
+  final DateTime Function() _now;
+
+  Future<void> _tail = Future.value();
+
+  /// Akce jdou na server po jedné v pořadí, jak je uživatel udělal –
+  /// „Vrátit zpět“ nesmí předběhnout archivaci.
+  Future<void> _act(String url) {
+    final f = _tail.then((_) => _client.act(url)).then((_) {
+      received.touch();
+    });
+    _tail = f.then((_) {}, onError: (_) {});
+    return f;
+  }
 
   late final _boxes = {
     for (final b in InboxBox.values)
@@ -36,7 +54,7 @@ class InboxRepository {
         fetch: () async => [
           for (final i in parseInbox(await _client.getHtml(b.path)))
             // Seznam stažený těsně před archivací ji nesmí vrátit zpátky.
-            if (b != InboxBox.received || !_archived.contains(i.key)) i,
+            if (b != InboxBox.received || !_hidden(i.key)) i,
         ],
         toJson: (l) => [for (final i in l) i.toJson()],
         fromJson: (j) => [
@@ -48,7 +66,19 @@ class InboxRepository {
   CachedResource<List<InboxItem>> box(InboxBox b) => _boxes[b]!;
   CachedResource<List<InboxItem>> get received => box(InboxBox.received);
 
-  final _archived = <String>{};
+  /// Archivované položky a kdy to server potvrdil (null = zatím ne). Web
+  /// píše, že se archivace projeví „až za chvíli“, tak se chvíli skrývají.
+  final _archived = <String, DateTime?>{};
+
+  bool _hidden(String key) {
+    if (!_archived.containsKey(key)) return false;
+    final at = _archived[key];
+    if (at == null || _now().difference(at) < const Duration(minutes: 2)) {
+      return true;
+    }
+    _archived.remove(key);
+    return false;
+  }
 
   void _update(List<InboxItem> Function(List<InboxItem>) change) =>
       received.update((l) => change([...l]));
@@ -76,10 +106,11 @@ class InboxRepository {
   Future<void> archiveItem(InboxItem i) async {
     final before = received.state.data;
     final index = before?.indexWhere((x) => x.key == i.key) ?? -1;
-    _archived.add(i.key);
+    _archived[i.key] = null;
     _remove(i);
     try {
-      await _client.act(_action(i, 'archive'));
+      await _act(_action(i, 'archive'));
+      if (_archived.containsKey(i.key)) _archived[i.key] = _now();
     } catch (_) {
       _archived.remove(i.key);
       _update((l) {
@@ -94,9 +125,9 @@ class InboxRepository {
     _archived.remove(i.key);
     _insert(i);
     try {
-      await _client.act(_action(i, 'unarchive'));
+      await _act(_action(i, 'unarchive'));
     } catch (_) {
-      _archived.add(i.key);
+      _archived[i.key] = _now();
       _remove(i);
       rethrow;
     }
@@ -105,7 +136,7 @@ class InboxRepository {
   Future<void> star(InboxItem i, bool on) async {
     _replace(i.copyWith(starred: on));
     try {
-      await _client.act(_action(i, on ? 'star' : 'unstar'));
+      await _act(_action(i, on ? 'star' : 'unstar'));
     } catch (_) {
       _replace(i);
       rethrow;
@@ -120,7 +151,7 @@ class InboxRepository {
     };
     _update((l) => [for (final x in l) x.copyWith(unread: false)]);
     try {
-      await _client.act('/overview/updates?do=updates-markAllAsRead');
+      await _act('/overview/updates?do=updates-markAllAsRead');
     } catch (_) {
       _update(
         (l) => [

@@ -10,15 +10,44 @@ Future<Directory> attachmentsDir() async =>
     Directory('${(await getTemporaryDirectory()).path}/edoo-files');
 
 /// Přílohy starší než den; [all] = všechny (odhlášení).
-Future<void> cleanAttachments({bool all = false}) async {
-  final dir = await attachmentsDir();
+Future<void> cleanAttachments({bool all = false}) async =>
+    cleanDirectory(await attachmentsDir(), all: all);
+
+/// Soubor otevřený v jiné aplikaci smazat nejde → příště.
+Future<void> cleanDirectory(Directory dir, {bool all = false}) async {
   if (!await dir.exists()) return;
   final limit = DateTime.now().subtract(const Duration(days: 1));
-  await for (final f in dir.list()) {
-    if (all || (await f.stat()).modified.isBefore(limit)) {
-      await f.delete(recursive: true);
+  for (final f in await dir.list().toList()) {
+    try {
+      if (all || (await f.stat()).modified.isBefore(limit)) {
+        await f.delete(recursive: true);
+      }
+    } on FileSystemException {
+      continue;
     }
   }
+}
+
+/// Nová vlastní složka pro jeden soubor: stejně pojmenované se nepoperou
+/// a rozepsaná kopie otevřená ve Wordu se nepřepíše.
+Future<Directory> newAttachmentDir() async {
+  final d = Directory(
+    '${(await attachmentsDir()).path}/${DateTime.now().microsecondsSinceEpoch}',
+  );
+  await d.create(recursive: true);
+  return d;
+}
+
+/// Volný název: „p.zip“, „p (1).zip“, …
+File freeFile(Directory dir, String name) {
+  final dot = name.lastIndexOf('.');
+  final base = dot > 0 ? name.substring(0, dot) : name;
+  final ext = dot > 0 ? name.substring(dot) : '';
+  var f = File('${dir.path}/$name');
+  for (var i = 1; f.existsSync(); i++) {
+    f = File('${dir.path}/$base ($i)$ext');
+  }
+  return f;
 }
 
 enum OpenResult { opened, saved, noApp }
@@ -46,7 +75,10 @@ Future<OpenResult> openFile(File f, String? mime) async {
     return OpenResult.opened;
   }
   final downloads = await getDownloadsDirectory() ?? f.parent;
-  final target = '${downloads.path}\\${path.split(r'\').last}';
+  final target = freeFile(
+    downloads,
+    path.split(r'\').last,
+  ).path.replaceAll('/', r'\');
   await f.copy(target);
   await Process.start('explorer.exe', ['/select,', target]);
   return OpenResult.saved;

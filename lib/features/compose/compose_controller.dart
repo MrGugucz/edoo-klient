@@ -1,9 +1,9 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:html/parser.dart' as html;
 
-import '../../core/cz_date.dart';
 import '../../core/session/edoo_client.dart';
 import '../../core/session/network_error.dart';
 import '../../core/sync/fetch_queue.dart';
@@ -39,6 +39,11 @@ class ComposeController extends ChangeNotifier {
     required this._queue,
     required this._drafts,
     required this.onExpired,
+    this.verifyDelays = const [
+      Duration.zero,
+      Duration(seconds: 2),
+      Duration(seconds: 4),
+    ],
   });
 
   final String path;
@@ -48,6 +53,21 @@ class ComposeController extends ChangeNotifier {
 
   /// Přihlášení vypršelo → aplikace ho obnoví.
   final void Function() onExpired;
+
+  /// Kdy se po odeslání dívat do Odeslaných.
+  final List<Duration> verifyDelays;
+
+  /// Právě odesílané zprávy; nová obrazovka na výsledek počká.
+  static final _active = <String, Future<void>>{};
+
+  String get draftKey => '${form?.owner}|$path';
+
+  Draft _draft({bool pending = false}) => Draft(
+    subject: subject,
+    text: text,
+    recipients: recipients,
+    pending: pending,
+  );
 
   ComposePhase phase = ComposePhase.loading;
   ComposeForm? form;
@@ -78,14 +98,17 @@ class ComposeController extends ChangeNotifier {
   Future<void> load() async {
     phase = ComposePhase.loading;
     _notify();
+    await _active[path];
     try {
       final f = form = await _fetch();
-      final d = _drafts.load(path);
+      final d = _drafts.load(draftKey);
       final known = {for (final o in f.options) o.id};
       subject = d?.subject ?? f.subject;
       text = d?.text ?? '';
       recipients = (d?.recipients ?? f.preselected).intersection(known);
-      phase = ComposePhase.editing;
+      phase = d?.pending ?? false
+          ? ComposePhase.uncertain
+          : ComposePhase.editing;
     } on FormatException {
       phase = ComposePhase.unsupported;
     } catch (e) {
@@ -106,12 +129,9 @@ class ComposeController extends ChangeNotifier {
   void _changed() {
     message = null;
     if (dirty) {
-      _drafts.save(
-        path,
-        Draft(subject: subject, text: text, recipients: recipients),
-      );
+      _drafts.save(draftKey, _draft());
     } else {
-      _drafts.remove(path);
+      _drafts.remove(draftKey);
     }
     _notify();
   }
@@ -162,7 +182,7 @@ class ComposeController extends ChangeNotifier {
     recipients = {};
     files.clear();
     message = null;
-    await _drafts.remove(path);
+    await _drafts.remove(draftKey);
     _notify();
   }
 
@@ -185,17 +205,76 @@ class ComposeController extends ChangeNotifier {
   /// Po nejistém výsledku se uživatel rozhodl pokračovat v psaní.
   void resumeEditing() {
     phase = ComposePhase.editing;
+    _drafts.save(draftKey, _draft());
     _notify();
   }
 
   Future<void> send() async {
-    final f = form;
-    if (phase != ComposePhase.editing || f == null || problem != null) return;
+    if (phase != ComposePhase.editing || form == null || problem != null) {
+      return;
+    }
     phase = ComposePhase.sending;
     message = null;
     _notify();
+    final done = Completer<void>();
+    _active[path] = done.future;
     try {
-      final page = await _client.postMultipart(
+      await _send(form!);
+    } finally {
+      unawaited(_active.remove(path));
+      done.complete();
+      _notify();
+    }
+  }
+
+  /// Jistě neodesláno → zpátky k psaní s vysvětlením.
+  Future<void> _notSent(String why) async {
+    message = why;
+    phase = ComposePhase.editing;
+    await _drafts.save(draftKey, _draft());
+  }
+
+  Future<void> _send(ComposeForm mine) async {
+    // 1. Ještě nic neodesílat: čerstvý formulář (platný token a přihlášení)
+    //    a stav Odeslaných, podle kterého se pozná výsledek.
+    final int? before;
+    try {
+      final fresh = parseCompose(await _client.getHtml(path));
+      if (fresh.owner != mine.owner) {
+        await _notSent('Přihlášený je teď jiný účet, zpráva se neodeslala.');
+        return;
+      }
+      form = fresh;
+      before = _inSent(await _client.getHtml(_sentPath));
+    } on SessionExpiredException {
+      message = 'Přihlášení vypršelo, zpráva se neodeslala. Obnovuji…';
+      _notify();
+      onExpired();
+      try {
+        final f = await _fetch(); // počká na nové přihlášení
+        if (f.owner == mine.owner) form = f;
+        await _notSent('Přihlášení je obnovené. Odešli zprávu znovu.');
+      } catch (_) {
+        await _notSent('Zpráva se neodeslala, přihlas se a zkus to znovu.');
+      }
+      return;
+    } catch (e) {
+      devLog('compose: $e');
+      await _notSent(
+        isOfflineError(e)
+            ? 'Jsi offline, zpráva se neodeslala.'
+            : 'Server neodpovídá, zpráva se neodeslala. Zkus to za chvíli.',
+      );
+      return;
+    }
+
+    // 2. Odeslat, právě jednou. Poznámka „nevím“ v konceptu platí, dokud se
+    //    neukáže opak – i kdyby se aplikace teď zavřela.
+    await _drafts.save(draftKey, _draft(pending: true));
+    final f = form!;
+    String? page;
+    try {
+      page = await _client.postMultipart(
         f.action,
         {
           for (final e in f.hidden.entries) e.key: [e.value],
@@ -208,55 +287,68 @@ class ComposeController extends ChangeNotifier {
             (field: 'file${i + 1}', name: p.name, file: p.file),
         ],
       );
-      final back = _returned(page);
-      if (back == null) {
-        await _drafts.remove(path);
-        phase = ComposePhase.sent;
-      } else {
-        // Server formulář odmítl a poslal ho zpátky; má nový token.
-        form = ComposeForm(
-          action: back.action,
-          hidden: back.hidden,
-          options: back.options,
-          subject: f.subject,
-          quoteHtml: f.quoteHtml,
-          maxFiles: back.maxFiles,
-          maxFileBytes: back.maxFileBytes,
-          fixedRecipient: f.fixedRecipient,
-        );
-        message = [
-          'Zpráva se neodeslala.',
-          ...back.errors.toSet().take(3),
-        ].join(' ');
-        phase = ComposePhase.editing;
-      }
-    } on SessionExpiredException {
-      message = 'Přihlášení vypršelo, zpráva se neodeslala. Obnovuji…';
-      _notify();
-      onExpired();
-      try {
-        form = await _fetch(); // počká na nové přihlášení
-        message = 'Přihlášení je obnovené. Odešli zprávu znovu.';
-      } catch (_) {
-        message = 'Zpráva se neodeslala, přihlas se a zkus to znovu.';
-      }
-      phase = ComposePhase.editing;
     } on UncertainResultException catch (e) {
       devLog('compose: $e');
-      phase = ComposePhase.uncertain;
+    } on SessionExpiredException {
+      onExpired();
+      await _notSent(
+        'Přihlášení vypršelo, zpráva se neodeslala. Zkus to za chvíli znovu.',
+      );
+      return;
     } catch (e) {
       devLog('compose: $e');
-      message = isOfflineError(e)
-          ? 'Jsi offline, zpráva se neodeslala.'
-          : 'Zpráva se neodeslala, zkus to znovu.';
-      phase = ComposePhase.editing;
+      await _notSent(
+        isOfflineError(e)
+            ? 'Jsi offline, zpráva se neodeslala.'
+            : 'Zpráva se neodeslala, zkus to znovu.',
+      );
+      return;
     }
-    _notify();
+
+    // 3. Odesláno je, až když je zpráva v Odeslaných.
+    final rejection = _rejection(page);
+    if (await _appeared(before, once: rejection != null)) {
+      await _drafts.remove(draftKey);
+      phase = ComposePhase.sent;
+    } else if (rejection != null) {
+      await _notSent('Zpráva se neodeslala. $rejection'.trim());
+    } else {
+      phase = ComposePhase.uncertain;
+    }
   }
 
-  /// Formulář s naším textem = server ho nepřijal. Prázdný formulář nebo
-  /// jiná stránka = odesláno.
-  ComposeForm? _returned(String? page) {
+  static const _sentPath = '/overview/sent';
+
+  /// Kolikrát je předmět zprávy v Odeslaných; null = nejde zjistit.
+  int? _inSent(String page) {
+    String norm(String s) => s.replaceAll(RegExp(r'\s+'), '').toLowerCase();
+    final grid = html.parse(page).getElementById('inbox-grid');
+    if (grid == null) return null;
+    var needle = norm(subject);
+    if (needle.length > 40) needle = needle.substring(0, 40);
+    return needle.allMatches(norm(grid.text)).length;
+  }
+
+  Future<bool> _appeared(int? before, {required bool once}) async {
+    if (before == null) return false;
+    for (final d in once ? verifyDelays.take(1) : verifyDelays) {
+      await Future<void>.delayed(d);
+      try {
+        final now = _inSent(await _client.getHtml(_sentPath));
+        if (now != null && now > before) return true;
+      } catch (e) {
+        devLog('compose: odeslané $e');
+        if (e is SessionExpiredException) {
+          onExpired();
+          return false;
+        }
+      }
+    }
+    return false;
+  }
+
+  /// Server vrátil formulář s chybou nebo s naším textem → důvod odmítnutí.
+  String? _rejection(String? page) {
     if (page == null) return null;
     final ComposeForm f;
     try {
@@ -264,7 +356,9 @@ class ComposeController extends ChangeNotifier {
     } on FormatException {
       return null;
     }
-    String plain(String h) => cleanText(html.parseFragment(h).text ?? '');
-    return plain(f.quoteHtml).contains(plain(textToHtml(text))) ? f : null;
+    String plain(String h) =>
+        (html.parseFragment(h).text ?? '').replaceAll(RegExp(r'\s+'), '');
+    if (f.errors.isNotEmpty) return f.errors.toSet().take(3).join(' ');
+    return plain(f.quoteHtml).contains(plain(textToHtml(text))) ? '' : null;
   }
 }

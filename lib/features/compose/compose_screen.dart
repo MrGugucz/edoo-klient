@@ -36,9 +36,7 @@ Future<List<PickedFile>> pickAttachments() async {
     if (path != null) {
       f = File(path);
     } else {
-      final dir = Directory('${(await attachmentsDir()).path}/odchozi');
-      await dir.create(recursive: true);
-      f = File('${dir.path}/${out.length}-${safeFileName(p.name)}');
+      f = File('${(await newAttachmentDir()).path}/${safeFileName(p.name)}');
       await f.writeAsBytes(await p.readAsBytes());
     }
     out.add((name: p.name, file: f, size: await f.length()));
@@ -67,6 +65,8 @@ class _ComposeScreenState extends ConsumerState<ComposeScreen> {
   @override
   void initState() {
     super.initState();
+    // Výsledek odesílání může přijít až po zavření obrazovky.
+    final expired = ref.read(sessionExpiredProvider.notifier);
     _c =
         widget.controller ??
         ComposeController(
@@ -74,7 +74,7 @@ class _ComposeScreenState extends ConsumerState<ComposeScreen> {
           client: ref.read(edooClientProvider),
           queue: ref.read(fetchQueueProvider),
           drafts: ref.read(draftStoreProvider),
-          onExpired: () => ref.read(sessionExpiredProvider.notifier).set(true),
+          onExpired: () => expired.set(true),
         );
     _c.addListener(_onChange);
     _subject.addListener(() => _c.setSubject(_subject.text));
@@ -207,6 +207,16 @@ class _ComposeScreenState extends ConsumerState<ComposeScreen> {
       return FallbackPage(path: widget.path, title: title, showAppBar: true);
     }
     final editing = _c.phase == ComposePhase.editing;
+    return PopScope(
+      canPop: _c.phase != ComposePhase.sending,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _say('Počkej chvilku, zpráva se právě odesílá');
+      },
+      child: _scaffold(context, title, editing),
+    );
+  }
+
+  Widget _scaffold(BuildContext context, String title, bool editing) {
     return Scaffold(
       appBar: AppBar(
         title: Text(title),
@@ -424,8 +434,8 @@ class _ComposeScreenState extends ConsumerState<ComposeScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'Spojení vypadlo během odesílání. Nevím, jestli zpráva odešla – '
-          'podívej se nejdřív do Odeslaných.',
+          'Nevím, jestli zpráva odešla – v Odeslaných ji zatím nevidím. '
+          'Než ji pošleš znovu, zkontroluj to tam.',
         ),
         Wrap(
           spacing: 8,

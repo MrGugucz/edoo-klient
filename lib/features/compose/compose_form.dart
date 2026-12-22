@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
 import 'package:html/parser.dart' as html;
 
 import '../../core/cz_date.dart';
@@ -21,11 +24,14 @@ class ComposeForm {
     required this.quoteHtml,
     required this.maxFiles,
     required this.maxFileBytes,
+    required this.owner,
     this.fixedRecipient,
     this.preselected = const {},
     this.errors = const [],
   });
 
+  /// Otisk přihlášeného účtu; odděluje koncepty různých lidí.
+  final String owner;
   final String action;
 
   /// Skrytá pole včetně jednorázového `token_form` a tlačítka.
@@ -64,7 +70,13 @@ ComposeForm parseCompose(String source) {
     for (final li in f.querySelectorAll('ul.recipients li')) cleanText(li.text),
   ];
   final options = f.querySelectorAll('select[name="recipients[]"] option');
+  final identity = RegExp(r'uuIdentity\s*=\s*"([^"]+)"')
+      .firstMatch(source)
+      ?.group(1);
   return ComposeForm(
+    owner: identity == null
+        ? ''
+        : sha256.convert(utf8.encode(identity)).toString().substring(0, 16),
     action: f.attributes['action'] ?? '',
     hidden: {
       for (final i in f.querySelectorAll(

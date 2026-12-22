@@ -25,11 +25,26 @@ bool isTransientError(Object e) {
   return isOfflineError(e);
 }
 
-/// Spojení selhalo dřív, než se požadavek odeslal – akce jistě neproběhla.
-bool neverSent(Object e) =>
-    e is DioException &&
-    (e.type == DioExceptionType.connectionError ||
-        e.type == DioExceptionType.connectionTimeout);
+/// Chyby, které vznikají už při navazování spojení. Android/Linux
+/// (101 síť nedostupná, 111 odmítnuto, 113 bez cesty, 7 DNS) a Windows.
+const _connectErrors = {7, 101, 111, 113};
+const _connectErrorsWindows = {
+  1225, 1231, 1232, 10051, 10061, 10065, 11001, 11004, //
+};
+
+/// Spojení se vůbec nenavázalo – akce jistě neproběhla. Zavřené spojení
+/// (`HttpException`, „connection reset“) sem nepatří: požadavek už mohl
+/// odejít.
+bool neverSent(Object e) {
+  if (e is! DioException) return false;
+  if (e.type == DioExceptionType.connectionTimeout) return true;
+  final cause = e.error;
+  if (cause is! SocketException) return false;
+  return cause.message.startsWith('Failed host lookup') ||
+      (Platform.isWindows ? _connectErrorsWindows : _connectErrors).contains(
+        cause.osError?.errorCode,
+      );
+}
 
 /// Akce se odeslala, ale odpověď nepřišla: mohla se provést i ne.
 /// Nikdy neopakovat samo, rozhodne uživatel.

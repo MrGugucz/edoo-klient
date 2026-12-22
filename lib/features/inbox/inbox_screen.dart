@@ -107,6 +107,8 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
       ..showSnackBar(
         SnackBar(
           content: Text(text),
+          persist: false, // s tlačítkem by jinak zůstal napořád
+          duration: const Duration(seconds: 6),
           action: undo == null
               ? null
               : SnackBarAction(label: 'Vrátit zpět', onPressed: undo),

@@ -146,8 +146,14 @@ class _FallbackPageState extends ConsumerState<FallbackPage> {
 
   ValueListenable<int>? _reselect;
 
-  WebUri get _start =>
-      WebUri('https://${ref.read(settingsProvider).schoolHost}${widget.path}');
+  /// Výchozí adresa pro návrat; bez akce (`do=`), ta se neopakuje.
+  WebUri get _start {
+    final u = Uri.parse(widget.path);
+    return WebUri(
+      'https://${ref.read(settingsProvider).schoolHost}'
+      '${hasAction(u) ? u.path : widget.path}',
+    );
+  }
 
   /// Znovu načte stránku, na které to skončilo (nebo výchozí).
   Future<void> _restore() async {

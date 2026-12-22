@@ -28,9 +28,10 @@ Future<void> openAttachment(
   try {
     await cleanAttachments();
     final last = url.pathSegments.where((s) => s.isNotEmpty).lastOrNull;
-    final f = File(
-      '${(await attachmentsDir()).path}/${safeFileName(name ?? last)}',
-    );
+    var safe = safeFileName(name ?? last);
+    // Průzkumník bere čárku v příkazu jako oddělovač.
+    if (Platform.isWindows) safe = safe.replaceAll(RegExp('[,;]'), '_');
+    final f = File('${(await newAttachmentDir()).path}/$safe');
     await client.download(url, f);
     switch (await openFile(f, mime)) {
       case OpenResult.opened:

@@ -72,8 +72,9 @@ bool looksLoggedInUrl(Uri? url, String host) =>
     !url.path.startsWith('/user/oidc') &&
     !url.path.startsWith('/oidc');
 
-/// Převezme cookies do vaultu a ověří je požadavkem na server.
-Future<bool> _captureAndVerify(
+/// Převezme cookies do vaultu a ověří je požadavkem na server. null = server
+/// neodpověděl pořádně, takže o přihlášení nic nevíme.
+Future<bool?> _captureAndVerify(
   InAppWebViewController c,
   String host,
   CookieVault vault, {
@@ -90,12 +91,13 @@ Future<bool> _captureAndVerify(
     await EdooClient(host: host, vault: vault).getHtml('/');
     devLog('ověření session: OK');
     return true;
-  } on SessionExpiredException {
-    devLog('ověření session: server chce přihlášení');
-    return false;
+  } on SessionExpiredException catch (e) {
+    devLog('ověření session: server chce přihlášení (500: ${e.serverError})');
+    // Chyba 500 hned po přihlášení = má potíže server, ne přihlášení.
+    return e.serverError ? null : false;
   } catch (e) {
     devLog('převzetí přihlášení selhalo: $e');
-    return false;
+    return null;
   }
 }
 
@@ -287,7 +289,8 @@ Future<SilentLogin> silentLogin(
           cancelled: cancelled,
         );
         busy = false;
-        if (ok) finish(SilentLogin.ok);
+        if (ok ?? false) finish(SilentLogin.ok);
+        if (ok == null) finish(SilentLogin.unreachable);
       } else if (_isSchoolLogin(url, host)) {
         if (!await clicker.click(c)) finish(SilentLogin.needsUser);
       } else if (url?.host != host) {
@@ -335,11 +338,15 @@ class _LoginWebViewPageState extends State<_LoginWebViewPage> {
     final ok = await _captureAndVerify(c, widget.host, widget.vault);
     _busy = false;
     if (!mounted) return;
-    if (!ok) {
+    if (ok != true) {
       if (manual) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Ještě nejsi přihlášený – dokonči přihlášení.'),
+          SnackBar(
+            content: Text(
+              ok == null
+                  ? 'Server teď neodpovídá, zkus to za chvíli.'
+                  : 'Ještě nejsi přihlášený – dokonči přihlášení.',
+            ),
           ),
         );
       }

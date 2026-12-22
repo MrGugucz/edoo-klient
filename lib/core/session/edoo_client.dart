@@ -1,12 +1,18 @@
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:dio/io.dart';
 
 import '../../features/login/login_detector.dart';
 import 'cookie_vault.dart';
 import 'network_error.dart';
 
 class SessionExpiredException implements Exception {
+  SessionExpiredException({this.serverError = false});
+
+  /// Pozná se jen podle chyby 500, ne z přesměrování na přihlášení.
+  final bool serverError;
+
   @override
   String toString() => 'SessionExpiredException';
 }
@@ -37,6 +43,15 @@ class EdooClient {
   final CookieVault vault;
   final Dio _dio;
 
+  /// Akce jdou vždy po novém spojení: na starém (po probuzení telefonu
+  /// mrtvém) by se zbytečně nevědělo, jestli proběhly.
+  late final Dio _actions = _dio.httpClientAdapter is IOHttpClientAdapter
+      ? (Dio(_dio.options)
+          ..httpClientAdapter = IOHttpClientAdapter(
+            createHttpClient: () => HttpClient()..idleTimeout = Duration.zero,
+          ))
+      : _dio;
+
   /// Pauzy před opakováním GET při chybě spojení. Po probuzení telefonu
   /// bývá první spojení mrtvé, i když síť funguje.
   final List<Duration> retryDelays;
@@ -51,7 +66,7 @@ class EdooClient {
         res = await _get(uri);
       } catch (e) {
         if (_serverError(e) && await _sessionBroken(uri)) {
-          throw SessionExpiredException();
+          throw SessionExpiredException(serverError: true);
         }
         rethrow;
       }
@@ -109,7 +124,7 @@ class EdooClient {
   Future<String?> _once(Uri uri, String method, {Object? data}) async {
     final Response<dynamic> res;
     try {
-      res = await _send(uri, method, data: data);
+      res = await _send(uri, method, data: data, dio: _actions);
     } catch (e) {
       final status = e is DioException ? e.response?.statusCode : null;
       if (neverSent(e) || (status != null && status < 500)) rethrow;
@@ -230,6 +245,7 @@ class EdooClient {
     String method, {
     Object? data,
     bool anonymous = false,
+    Dio? dio,
   }) async {
     final cookies = [
       if (!anonymous)
@@ -237,7 +253,7 @@ class EdooClient {
           if (c.matchesHost(uri.host)) c,
     ];
     final ua = await vault.userAgent();
-    final res = await _dio.request<dynamic>(
+    final res = await (dio ?? _dio).request<dynamic>(
       uri.toString(),
       data: data,
       options: Options(

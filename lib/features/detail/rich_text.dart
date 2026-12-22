@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/providers.dart';
 import '../../core/theme.dart';
+import '../shell/page_url.dart';
 
 /// Obrázek z textu zprávy (vyžaduje přihlášení); null = nejde zobrazit.
 final htmlImageProvider = FutureProvider.autoDispose.family<Uint8List?, String>(
@@ -18,16 +19,40 @@ final htmlImageProvider = FutureProvider.autoDispose.family<Uint8List?, String>(
         return base64Decode(src.substring(src.indexOf(',') + 1));
       }
       final client = ref.watch(edooClientProvider);
-      return Uint8List.fromList(
-        await client.fetchBytes(
-          Uri.parse('https://${client.host}').resolve(src),
-        ),
-      );
+      final u = Uri.parse('https://${client.host}').resolve(src);
+      if (!isSafeImage(u, client.host)) return null;
+      return Uint8List.fromList(await client.fetchBytes(u));
     } catch (_) {
       return null;
     }
   },
 );
+
+/// Obrázky se stahují samy, proto ze serveru školy jen skutečné soubory:
+/// „obrázek“ s adresou akce nebo odhlášení by ji provedl.
+bool isSafeImage(Uri u, String host) {
+  if (!u.isScheme('https')) return false;
+  if (u.host != host) return true; // cizí server cookies nedostane
+  return isRepeatable(u, host: host) &&
+      (u.path.startsWith('/handler/download/') ||
+          RegExp(
+            r'\.(png|jpe?g|gif|webp|bmp)$',
+            caseSensitive: false,
+          ).hasMatch(u.path));
+}
+
+/// Hlouběji vnořené HTML už není text od člověka; ukáže se bez formátování.
+const _maxDepth = 100;
+
+bool _tooDeep(dom.Node root) {
+  final todo = [(root, 0)];
+  while (todo.isNotEmpty) {
+    final (n, d) = todo.removeLast();
+    if (d > _maxDepth) return true;
+    todo.addAll([for (final c in n.nodes) (c, d + 1)]);
+  }
+  return false;
+}
 
 const _hidden = {'script', 'style', 'head', 'title', 'template', 'noscript'};
 const _blocks = {
@@ -70,9 +95,13 @@ class _RichHtmlState extends State<RichHtml> {
   @override
   Widget build(BuildContext context) {
     _clear();
+    final root = html.parseFragment(widget.source);
+    if (_tooDeep(root)) {
+      return Text(widget.source.replaceAll(RegExp('<[^>]*>'), ' ').trim());
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: _children(html.parseFragment(widget.source).nodes),
+      children: _children(root.nodes),
     );
   }
 
@@ -143,13 +172,30 @@ class _RichHtmlState extends State<RichHtml> {
             ),
         ];
       case 'tr':
-        final cells = [for (final c in e.children) c.text.trim()]
-            .where((s) => s.isNotEmpty);
         return [
-          Padding(
-            padding: const EdgeInsets.only(bottom: 4),
-            child: Text(cells.join('  ·  ')),
+          Wrap(
+            spacing: 18,
+            children: [
+              for (final c in e.children)
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: _children(c.nodes),
+                ),
+            ],
           ),
+        ];
+      case 'a': // odkaz kolem obrázku nebo celého bloku
+        final u = Uri.tryParse(e.attributes['href']?.trim() ?? '');
+        final inside = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: _children(e.nodes),
+        );
+        return [
+          if (u != null && isSafeLink(u))
+            GestureDetector(onTap: () => widget.onLink(u), child: inside)
+          else
+            inside,
         ];
       case 'blockquote':
         return [
@@ -171,9 +217,19 @@ class _RichHtmlState extends State<RichHtml> {
         return [
           Padding(
             padding: const EdgeInsets.only(top: 4, bottom: 6),
-            child: Text(
-              e.text.trim(),
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  for (final n in e.nodes)
+                    ..._inline(
+                      n,
+                      const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         ];

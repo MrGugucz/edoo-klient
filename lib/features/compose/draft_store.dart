@@ -7,20 +7,25 @@ class Draft {
     required this.subject,
     required this.text,
     required this.recipients,
+    this.pending = false,
   });
   final String subject;
   final String text;
   final Set<String> recipients;
+
+  /// Odesílání začalo a neví se, jak dopadlo (výpadek, zavřená aplikace).
+  final bool pending;
 }
 
-/// Rozepsané zprávy (jen v zařízení), zvlášť pro novou a pro každou odpověď.
+/// Rozepsané zprávy (jen v zařízení). Klíč obsahuje účet, aby cizí koncept
+/// neviděl někdo jiný, kdo se přihlásí po něm.
 class DraftStore {
   DraftStore(this._prefs);
   final SharedPreferences _prefs;
   static const _prefix = 'draft:';
 
-  Draft? load(String path) {
-    final s = _prefs.getString('$_prefix$path');
+  Draft? load(String key) {
+    final s = _prefs.getString('$_prefix$key');
     if (s == null) return null;
     try {
       final j = jsonDecode(s) as Map;
@@ -28,18 +33,24 @@ class DraftStore {
         subject: j['s'] as String,
         text: j['t'] as String,
         recipients: (j['r'] as List).cast<String>().toSet(),
+        pending: j['p'] as bool? ?? false,
       );
     } catch (_) {
       return null;
     }
   }
 
-  Future<void> save(String path, Draft d) => _prefs.setString(
-    '$_prefix$path',
-    jsonEncode({'s': d.subject, 't': d.text, 'r': d.recipients.toList()}),
+  Future<void> save(String key, Draft d) => _prefs.setString(
+    '$_prefix$key',
+    jsonEncode({
+      's': d.subject,
+      't': d.text,
+      'r': d.recipients.toList(),
+      'p': d.pending,
+    }),
   );
 
-  Future<void> remove(String path) => _prefs.remove('$_prefix$path');
+  Future<void> remove(String key) => _prefs.remove('$_prefix$key');
 
   /// Všechny (odhlášení).
   Future<void> clear() async {
