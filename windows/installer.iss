@@ -37,6 +37,10 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
 Type: files; Name: "{app}\*.dll"
 Type: filesandordirs; Name: "{app}\data"
 
+[UninstallDelete]
+; Profil webview (cookies Plus4U) vzniká vedle EXE až za běhu.
+Type: filesandordirs; Name: "{app}\edoo_klient.exe.WebView2"
+
 [Files]
 Source: "..\build\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
 
