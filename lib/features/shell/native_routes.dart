@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../compose/compose_screen.dart';
 import '../dashboard/dashboard_screen.dart';
 import '../detail/detail_screen.dart';
 import '../grades/grades_screen.dart';
@@ -24,6 +25,8 @@ final nativeRoutes = <String, NativeBuilder>{
   '/overview/updates': (_, _) => const InboxScreen(),
   '/overview/sent': (_, _) => const InboxScreen(box: InboxBox.sent),
   '/overview/archive': (_, _) => const InboxScreen(box: InboxBox.archive),
+  '/messages/new': (path, _) => ComposeScreen(path: path),
+  '/messages/reply': (path, _) => ComposeScreen(path: path),
   '/messages/detail': _detail,
   '/timetable/detail': _detail,
   '/exams/detail': _detail,

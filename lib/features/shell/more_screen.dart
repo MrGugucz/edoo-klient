@@ -75,7 +75,7 @@ class MoreScreen extends ConsumerWidget {
       builder: (c) => AlertDialog(
         title: const Text('Odhlásit?'),
         content: const Text(
-          'Smaže se přihlášení i data uložená v aplikaci včetně vlastních známek.',
+          'Smaže se přihlášení i data uložená v aplikaci včetně vlastních známek a rozepsaných zpráv.',
         ),
         actions: [
           TextButton(

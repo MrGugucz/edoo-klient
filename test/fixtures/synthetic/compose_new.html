@@ -1,0 +1,20 @@
+<!-- Vymyšlený vzorek podle struktury /messages/new. -->
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"></head><body>
+<a href="/user/logout" class="logout">Odhlásit se</a>
+<form action="/messages/new" method="post" id="frm-mainMenu-searchBar-searchBar"><input type="hidden" name="_do" value="hledani"></form>
+<section class="content"><h2>Nová zpráva</h2>
+<form action="/messages/new" method="post" id="frm-messageComposer-form" enctype="multipart/form-data">
+  <select name="recipients[]" id="frm-messageComposer-form-recipients" required multiple>
+    <option value="5">Neskutečný Cyril, Mgr. (DEJ - 1.X)</option>
+    <option value="6">Smyšlený Bohuslav, Ing. (FYZ - 1.X, FYZ 1 - 1.X)</option>
+    <option value="7">Vzorová Alena, Mgr.</option>
+  </select>
+  <input type="text" name="subject" required>
+  <textarea name="content" required></textarea>
+  <input type="file" name="file1" data-nette-rules='[{"op":":fileSize","msg":"Max","arg":1000}]'>
+  <input type="file" name="file2" data-nette-rules='[{"op":":fileSize","msg":"Max","arg":1000}]'>
+  <input type="submit" name="_submit" class="primary" value="Odeslat">
+  <input type="hidden" name="token_form" value="token-1"><input type="hidden" name="editorStatus" id="editorStatus" value=""><input type="hidden" name="_do" value="messageComposer-form-submit">
+</form></section>
+</body></html>

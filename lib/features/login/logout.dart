@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/native_files.dart';
 import '../../core/providers.dart';
 import '../../dev/dev_dump.dart';
+import '../compose/compose_screen.dart' show draftStoreProvider;
 import '../grades/grades_repository.dart';
 import '../preload.dart';
 
@@ -64,6 +65,7 @@ final logoutProvider = Provider<Future<void> Function()>(
     await step('cookies', () => ref.read(cookieVaultProvider).clear());
     await step('webview', ref.read(webDataCleanerProvider));
     await step('známky', () => ref.read(customGradesProvider.notifier).clear());
+    await step('koncepty', () => ref.read(draftStoreProvider).clear());
     await step('data', () => ref.read(localDataProvider).clear());
     ref.read(sessionExpiredProvider.notifier).set(false);
     auth.set(AuthState.loggedOut);

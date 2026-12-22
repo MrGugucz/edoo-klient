@@ -1,0 +1,15 @@
+<!-- Vymyšlený vzorek podle struktury /messages/reply. -->
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"></head><body>
+<a href="/user/logout" class="logout">Odhlásit se</a>
+<section class="content"><h2>Odpověď</h2>
+<form action="/messages/reply?kind=datatemplate.message&amp;oid=101&amp;noFollowers=1&amp;messageComposer-restarted=1" method="post" id="frm-messageComposer-form" enctype="multipart/form-data">
+  <ul class="recipients"><li><strong>Alena Vzorová</strong></li></ul>
+  <select name="recipients[]" multiple><option value="5">Neskutečný Cyril, Mgr. (DEJ - 1.X)</option></select>
+  <input type="text" name="subject" value="RE: Výlet do hor">
+  <textarea name="content">&lt;br&gt;&lt;br&gt;-----------------&lt;br&gt;Zpráva od Alena Vzorová&lt;br&gt;Dobrý den</textarea>
+  <input type="file" name="file1">
+  <input type="submit" name="_submit" value="Odeslat">
+  <input type="hidden" name="token_form" value="token-r"><input type="hidden" name="editorStatus" value=""><input type="hidden" name="_do" value="messageComposer-form-submit">
+</form></section>
+</body></html>
