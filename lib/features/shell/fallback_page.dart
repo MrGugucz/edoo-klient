@@ -9,11 +9,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/native_files.dart';
 import '../../core/providers.dart';
-import '../../core/session/edoo_client.dart';
 import '../../core/settings.dart';
 import '../../core/webview_guard.dart';
 import '../../ui/status_message.dart';
 import '../../dev/dev_dump.dart';
+import '../detail/open_file.dart';
 import '../login/login_webview.dart';
 import 'native_routes.dart';
 import 'page_url.dart';
@@ -204,35 +204,6 @@ class _FallbackPageState extends ConsumerState<FallbackPage> {
     }
   }
 
-  /// Android: příloha se stáhne s přihlášením a otevře v jiné aplikaci.
-  Future<void> _openAttachment(DownloadStartRequest r) async {
-    final bar = ScaffoldMessenger.of(context);
-    void say(String s) => bar
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(s)));
-    say('Stahuji soubor…');
-    try {
-      await cleanAttachments();
-      final last = r.url.pathSegments.where((s) => s.isNotEmpty).lastOrNull;
-      final f = File(
-        '${(await attachmentsDir()).path}/'
-        '${safeFileName(r.suggestedFilename ?? last)}',
-      );
-      await ref.read(edooClientProvider).download(r.url, f);
-      if (await openFile(f, r.mimeType)) {
-        bar.hideCurrentSnackBar();
-      } else {
-        say('V telefonu není aplikace, která tento soubor otevře');
-      }
-    } on SessionExpiredException {
-      ref.read(sessionExpiredProvider.notifier).set(true);
-      say('Přihlášení vypršelo, zkus to za chvíli znovu');
-    } catch (e) {
-      devLog('fallback: příloha $e');
-      say('Soubor se nepodařilo stáhnout');
-    }
-  }
-
   void _onLoadError(WebResourceRequest req, WebResourceError err) {
     if (!isPageLoadError(req, err) || !mounted) return;
     devLog('fallback: chyba ${err.type} ${err.description}');
@@ -355,7 +326,13 @@ class _FallbackPageState extends ConsumerState<FallbackPage> {
                 ),
               );
             },
-            onDownloadStartRequest: (_, r) => _openAttachment(r),
+            onDownloadStartRequest: (_, r) => openAttachment(
+              context,
+              ref,
+              r.url,
+              name: r.suggestedFilename,
+              mime: r.mimeType,
+            ),
             onLoadStart: (_, _) => _loadFailed = false,
             onReceivedError: (_, req, err) => _onLoadError(req, err),
             onPermissionRequest: denyPermissions,
@@ -411,7 +388,7 @@ class _FallbackPageState extends ConsumerState<FallbackPage> {
               final url = action.request.url;
               if (url != null &&
                   (url.scheme == 'mailto' || url.scheme == 'tel')) {
-                if (Platform.isAndroid) unawaited(openLink(url));
+                unawaited(openLink(url));
                 return NavigationActionPolicy.CANCEL;
               }
               if (url != null &&

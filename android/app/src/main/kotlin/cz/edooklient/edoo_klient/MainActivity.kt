@@ -45,7 +45,7 @@ class MainActivity : FlutterActivity() {
                     }
                     "link" -> {
                         val uri = Uri.parse(call.arguments as String)
-                        require(uri.scheme == "mailto" || uri.scheme == "tel")
+                        require(uri.scheme in setOf("http", "https", "mailto", "tel"))
                         startActivity(
                             Intent(Intent.ACTION_VIEW, uri)
                                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

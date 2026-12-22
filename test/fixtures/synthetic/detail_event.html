@@ -1,0 +1,30 @@
+<!-- Vymyšlený vzorek podle struktury /timetable/detail?event=… -->
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"></head><body>
+<a href="/user/logout" class="logout">Odhlásit se</a>
+<section class="content">
+  <h2>Detail události</h2>
+  <div class="events_detail_table">
+    <div class="ft_row baseline"><span class="ft_c1">Název události:</span><br class="new_row">
+      <span class="ft_c2"><span class="detail-object-name auto-translate">Sportovní den</span></span></div>
+    <div class="ft_row"><span class="ft_c1">Popis události:</span><br class="new_row">
+      <div class="ft_c2 auto-translate rich_content"><p>Program je v příloze.</p><p><img src="/handler/download/file00000000-0000-0000-0000-000000000001" alt="plakát"></p></div></div>
+    <div class="ft_row"><span class="ft_c1">Datum a čas:</span><br class="new_row">
+      <span class="ft_c2">22.&thinsp;12., od <span class="date_time">8:15</span> do <span class="date_time">12:05</span></span></div>
+    <div class="ft_row"><span class="ft_c1">Místnost:</span><br class="new_row"><span class="ft_c2">hřiště</span></div>
+  </div>
+  <div class="buttons-left">
+    <a class="out_link" href="/messages/reply?kind=datatemplate.event&amp;oid=505">Odpovědět</a>
+  </div>
+  <form action="/timetable/detail?event=505" method="post" id="frm-eventDetail-confirm"><input type="submit" value="Potvrdit účast"></form>
+  <div class="collapsable-pair collapsable-opened">
+    <h2 class="collapsable-toogle">Přiložené soubory <span>(1)</span></h2>
+    <a class="downloadLink" href="/files/fetchall?list=0">Stáhnout všechny soubory</a>
+    <div class="files_table spacy-grid">
+      <ul class="table_row noborder"><li class="c2"><h3 class="grid-label">soubor</h3>
+        <p><a class="more" href="/files/detail?file=1"><strong>Program dne.pdf</strong></a></p>
+        <p><a class="downloadLink" href="/handler/download/file00000000-0000-0000-0000-000000000002">Stáhnout soubor</a></p></li></ul>
+    </div>
+  </div>
+</section>
+</body></html>

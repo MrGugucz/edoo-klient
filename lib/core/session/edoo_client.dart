@@ -127,6 +127,13 @@ class EdooClient {
   /// Stáhne přílohu do [target]. Cookies dostane jen server školy, i když
   /// přesměruje na cizí úložiště.
   Future<void> download(Uri url, File target) async {
+    final data = await fetchBytes(url);
+    await target.parent.create(recursive: true);
+    await target.writeAsBytes(data);
+  }
+
+  /// Jako [download], ale do paměti (obrázky ve zprávách).
+  Future<List<int>> fetchBytes(Uri url) async {
     var uri = url;
     for (var i = 0; i <= _maxRedirects; i++) {
       if (!uri.isScheme('https')) {
@@ -159,9 +166,7 @@ class EdooClient {
         }
         continue;
       }
-      await target.parent.create(recursive: true);
-      await target.writeAsBytes(res.data ?? const []);
-      return;
+      return res.data ?? const [];
     }
     throw const HttpException('Příliš mnoho přesměrování');
   }

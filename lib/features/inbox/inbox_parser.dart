@@ -53,7 +53,8 @@ List<InboxItem> parseInbox(String source) {
     final time = e.querySelector('.time');
     final titled = time?.querySelector('[title]')?.attributes['title'];
     final star = e.querySelector('a.star')?.attributes['style'] ?? '';
-    final mark = e.querySelector('.evaluation span[title]');
+    // `.evaluation` je i třída celé položky, proto až uvnitř sloupce.
+    final mark = e.querySelector('.c2 .evaluation');
     final due = text('.duedate');
     out.add(
       InboxItem(
@@ -68,10 +69,15 @@ List<InboxItem> parseInbox(String source) {
         preview: text('.description'),
         // „Dnes, 8:05“ má datum jen v title.
         createdAt: parseCzDate('${titled ?? ''} ${time?.text ?? ''}'),
-        mark: mark == null ? null : cleanText(mark.text),
+        mark: mark == null
+            ? null
+            : cleanText(mark.text).replaceFirst(RegExp(r' ?nez\.$'), ''),
         weight: double.tryParse(
           RegExp(r'Váha:\s*([\d.]+)')
-                  .firstMatch(mark?.attributes['title'] ?? '')
+                  .firstMatch(
+                    mark?.querySelector('span[title]')?.attributes['title'] ??
+                        '',
+                  )
                   ?.group(1) ??
               '',
         ),

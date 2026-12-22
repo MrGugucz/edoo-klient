@@ -21,12 +21,45 @@ Future<void> cleanAttachments({bool all = false}) async {
   }
 }
 
-/// Android: otevře soubor v jiné aplikaci (prohlížeč PDF, Word…).
-/// Vrací false, když žádná vhodná není.
-Future<bool> openFile(File f, String? mime) async =>
-    await _channel.invokeMethod<bool>('open', {'path': f.path, 'mime': mime}) ??
-    false;
+enum OpenResult { opened, saved, noApp }
 
-/// Android: `mailto:` a `tel:` odkazy v příslušné aplikaci.
-Future<bool> openLink(Uri u) async =>
-    await _channel.invokeMethod<bool>('link', '$u') ?? false;
+/// Přípony, které je bezpečné otevřít rovnou (nic nespouštějí).
+const _viewable = {
+  'pdf', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'txt', 'rtf', 'csv', //
+  'doc', 'docx', 'odt', 'xls', 'xlsx', 'ods', 'ppt', 'pptx', 'odp',
+  'mp3', 'm4a', 'wav', 'mp4', 'mov',
+};
+
+/// Otevře soubor v příslušné aplikaci. Na Windows se jiné typy (programy,
+/// archivy…) jen uloží do Stažených souborů a ukážou ve složce.
+Future<OpenResult> openFile(File f, String? mime) async {
+  if (Platform.isAndroid) {
+    final ok = await _channel.invokeMethod<bool>('open', {
+      'path': f.path,
+      'mime': mime,
+    });
+    return ok ?? false ? OpenResult.opened : OpenResult.noApp;
+  }
+  final path = f.path.replaceAll('/', r'\');
+  if (_viewable.contains(path.split('.').last.toLowerCase())) {
+    await Process.start('explorer.exe', [path]);
+    return OpenResult.opened;
+  }
+  final downloads = await getDownloadsDirectory() ?? f.parent;
+  final target = '${downloads.path}\\${path.split(r'\').last}';
+  await f.copy(target);
+  await Process.start('explorer.exe', ['/select,', target]);
+  return OpenResult.saved;
+}
+
+/// Web v prohlížeči, `mailto:` a `tel:` v příslušné aplikaci.
+Future<bool> openLink(Uri u) async {
+  if (!const {'http', 'https', 'mailto', 'tel'}.contains(u.scheme)) {
+    return false;
+  }
+  if (Platform.isAndroid) {
+    return await _channel.invokeMethod<bool>('link', '$u') ?? false;
+  }
+  await Process.start('rundll32.exe', ['url.dll,FileProtocolHandler', '$u']);
+  return true;
+}

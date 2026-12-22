@@ -59,7 +59,8 @@ class _AppShellState extends ConsumerState<AppShell> {
     final t = _tabs[i];
     if (t.path == null) return const MoreScreen();
     final native = nativeRouteFor(t.path!);
-    return native?.call(context) ?? FallbackPage(path: t.path!, title: t.label);
+    return native?.call(t.path!, t.label) ??
+        FallbackPage(path: t.path!, title: t.label);
   }
 
   Widget _tab(int i) {
