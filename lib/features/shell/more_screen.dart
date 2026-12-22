@@ -22,11 +22,28 @@ class MoreScreen extends ConsumerWidget {
         onRefresh: () => ref.read(menuResourceProvider).refresh(force: true),
         child: ListView(
           children: [
-            if (items == null)
+            if (items == null &&
+                st != null &&
+                !st.refreshing &&
+                (st.offline || st.error != null))
+              ListTile(
+                leading: const Icon(Icons.cloud_off),
+                title: Text(
+                  st.offline
+                      ? 'Nelze se připojit'
+                      : 'Menu se nepodařilo načíst',
+                ),
+                trailing: TextButton(
+                  onPressed: () =>
+                      ref.read(menuResourceProvider).refresh(force: true),
+                  child: const Text('Zkusit znovu'),
+                ),
+              )
+            else if (items == null)
               for (var i = 0; i < 8; i++) const _SkeletonTile()
             else
               for (final m in items) _MenuTile(item: m),
-            if (st?.offline ?? false)
+            if (items != null && (st?.offline ?? false))
               ListTile(
                 leading: const Icon(Icons.cloud_off),
                 title: const Text('Offline – zobrazeno z paměti'),
@@ -57,7 +74,9 @@ class MoreScreen extends ConsumerWidget {
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('Odhlásit?'),
-        content: const Text('Smaže se přihlášení i data uložená v aplikaci.'),
+        content: const Text(
+          'Smaže se přihlášení i data uložená v aplikaci včetně vlastních známek.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c, false),
@@ -70,7 +89,7 @@ class MoreScreen extends ConsumerWidget {
         ],
       ),
     );
-    if (ok ?? false) await logout(ref);
+    if (ok ?? false) await ref.read(logoutProvider)();
   }
 }
 

@@ -3,8 +3,10 @@ import 'dart:io';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/native_files.dart';
 import '../../core/providers.dart';
 import '../../dev/dev_dump.dart';
+import '../grades/grades_repository.dart';
 import '../preload.dart';
 
 /// Smaže cookies všech webview (Edookit i Plus4U), jinak by další
@@ -28,20 +30,42 @@ Future<void> clearWebViewCookies() async {
   }
 }
 
-/// Odhlášení: best-effort na serveru, pak smazat vše lokální.
-Future<void> logout(WidgetRef ref) async {
-  ref.read(preloaderProvider).cancel();
-  try {
-    await ref.read(edooClientProvider).getHtml('/user/logout');
-  } catch (_) {
-    // přesměrování na login stránku = očekávané
-  }
-  await ref.read(cookieVaultProvider).clear();
-  try {
+/// Webview a stažené přílohy (v testech nahrazené).
+final webDataCleanerProvider = Provider<Future<void> Function()>(
+  (ref) => () async {
     await clearWebViewCookies();
-  } catch (e) {
-    devLog('logout: mazání cookies webview $e');
-  }
-  await ref.read(localDataProvider).clear();
-  ref.read(authProvider.notifier).set(AuthState.loggedOut);
-}
+    await cleanAttachments(all: true);
+  },
+);
+
+/// Odhlášení: best-effort na serveru, pak smazat vše lokální. Během něj
+/// (`loggingOut`) nic nestahuje a vypršení session se ignoruje, jinak by
+/// se aplikace mohla sama přihlásit zpátky.
+final logoutProvider = Provider<Future<void> Function()>(
+  (ref) => () async {
+    Future<void> step(String name, Future<void> Function() f) async {
+      try {
+        await f();
+      } catch (e) {
+        devLog('logout: $name $e');
+      }
+    }
+
+    final auth = ref.read(authProvider.notifier)..set(AuthState.loggingOut);
+    ref.read(preloaderProvider).cancel();
+    ref.read(fetchQueueProvider)
+      ..pause()
+      ..clear();
+    // Přesměrování na přihlášení = očekávaný výsledek.
+    await step(
+      'server',
+      () => ref.read(edooClientProvider).getHtml('/user/logout'),
+    );
+    await step('cookies', () => ref.read(cookieVaultProvider).clear());
+    await step('webview', ref.read(webDataCleanerProvider));
+    await step('známky', () => ref.read(customGradesProvider.notifier).clear());
+    await step('data', () => ref.read(localDataProvider).clear());
+    ref.read(sessionExpiredProvider.notifier).set(false);
+    auth.set(AuthState.loggedOut);
+  },
+);

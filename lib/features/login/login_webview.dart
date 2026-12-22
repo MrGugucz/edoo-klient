@@ -76,15 +76,16 @@ bool looksLoggedInUrl(Uri? url, String host) =>
 Future<bool> _captureAndVerify(
   InAppWebViewController c,
   String host,
-  CookieVault vault,
-) async {
+  CookieVault vault, {
+  bool Function()? cancelled,
+}) async {
   try {
     devLog('čtu cookies z webview');
     final cookies = await _readCookies(c, host);
     devLog(
       'webview cookies: ${cookies.map((k) => '${k.name}(${k.value.length})@${k.domain}').join(', ')}',
     );
-    if (cookies.isEmpty) return false;
+    if (cookies.isEmpty || (cancelled?.call() ?? false)) return false;
     await vault.save(cookies);
     await EdooClient(host: host, vault: vault).getHtml('/');
     devLog('ověření session: OK');
@@ -103,10 +104,11 @@ Future<bool> _captureAndVerify(
 Future<void> syncCookiesFromController(
   InAppWebViewController c,
   String host,
-  CookieVault vault,
-) async {
+  CookieVault vault, {
+  required bool Function() stillLoggedIn,
+}) async {
   final cookies = await _readCookies(c, host);
-  if (cookies.isNotEmpty) await vault.save(cookies);
+  if (cookies.isNotEmpty && stillLoggedIn()) await vault.save(cookies);
 }
 
 /// Windows: nahraje cookies z vaultu do běžícího webview přes DevTools
@@ -199,7 +201,12 @@ Future<bool> showLoginWebView(
 
 /// Neviditelně obnoví přihlášení. Plus4U si ho obvykle pamatuje, pak to
 /// trvá pár sekund a uživatel nic nezadává.
-Future<SilentLogin> silentLogin(String host, CookieVault vault) async {
+/// [cancelled] = uživatel se mezitím odhlásil, session se nesmí uložit.
+Future<SilentLogin> silentLogin(
+  String host,
+  CookieVault vault, {
+  required bool Function() cancelled,
+}) async {
   final done = Completer<SilentLogin>();
   void finish(SilentLogin r) {
     if (!done.isCompleted) done.complete(r);
@@ -228,7 +235,12 @@ Future<SilentLogin> silentLogin(String host, CookieVault vault) async {
       waitForReturn?.cancel();
       if (looksLoggedInUrl(url, host)) {
         busy = true;
-        final ok = await _captureAndVerify(c, host, vault);
+        final ok = await _captureAndVerify(
+          c,
+          host,
+          vault,
+          cancelled: cancelled,
+        );
         busy = false;
         if (ok) finish(SilentLogin.ok);
       } else if (_isSchoolLogin(url, host)) {

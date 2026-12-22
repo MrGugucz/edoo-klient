@@ -11,5 +11,6 @@ void main() {
     expect(m, contains('android.permission.INTERNET'));
     expect(m, contains('android.permission.ACCESS_NETWORK_STATE'));
     expect(m, contains('android.permission.REQUEST_INSTALL_PACKAGES'));
+    expect(m, contains('android:allowBackup="false"')); // známky do cloudu ne
   });
 }

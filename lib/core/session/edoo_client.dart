@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 
 import '../../features/login/login_detector.dart';
@@ -52,6 +54,8 @@ class EdooClient {
           location != null) {
         uri = uri.resolve(location);
         if (uri.host != host) throw SessionExpiredException();
+        // Nikdy neposílat cookies nešifrovaně.
+        if (!uri.isScheme('https')) uri = uri.replace(scheme: 'https');
         continue;
       }
       final body = (res.data ?? '').toString();
@@ -74,6 +78,48 @@ class EdooClient {
     final body = (res.data ?? '').toString();
     if (isLoginRedirect(uri, host, body)) throw SessionExpiredException();
     return body;
+  }
+
+  /// Stáhne přílohu do [target]. Cookies dostane jen server školy, i když
+  /// přesměruje na cizí úložiště.
+  Future<void> download(Uri url, File target) async {
+    var uri = url;
+    for (var i = 0; i <= _maxRedirects; i++) {
+      if (!uri.isScheme('https')) {
+        throw ArgumentError('Nepodporovaná adresa: ${uri.scheme}');
+      }
+      final own = uri.host == host;
+      final cookies = own
+          ? (await vault.load()).where((c) => c.matchesHost(host))
+          : const <StoredCookie>[];
+      final ua = await vault.userAgent();
+      final res = await _dio.requestUri<List<int>>(
+        uri,
+        options: Options(
+          method: 'GET',
+          followRedirects: false,
+          validateStatus: (s) => s != null && s < 400,
+          responseType: ResponseType.bytes,
+          headers: {
+            if (cookies.isNotEmpty)
+              'cookie': cookies.map((c) => '${c.name}=${c.value}').join('; '),
+            'user-agent': ?ua,
+          },
+        ),
+      );
+      final location = res.headers.value('location');
+      if (res.statusCode! >= 300 && location != null) {
+        uri = uri.resolve(location);
+        if (uri.host == host && uri.path.startsWith('/user/login')) {
+          throw SessionExpiredException();
+        }
+        continue;
+      }
+      await target.parent.create(recursive: true);
+      await target.writeAsBytes(res.data ?? const []);
+      return;
+    }
+    throw const HttpException('Příliš mnoho přesměrování');
   }
 
   Future<void> extendSession() async {
@@ -103,9 +149,7 @@ class EdooClient {
         .toList();
     final ua = await vault.userAgent();
     final res = await _dio.request<dynamic>(
-      uri.hasAuthority && uri.host == host
-          ? uri.toString().substring('https://$host'.length)
-          : uri.toString(),
+      uri.toString(),
       data: data,
       options: Options(
         method: method,

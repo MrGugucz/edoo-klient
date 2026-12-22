@@ -32,16 +32,29 @@ class SessionRecovery {
 
   Future<void>? _running;
   Timer? _retry;
+  int _generation = 0;
 
   Future<void> recover() {
     _retry?.cancel();
-    return _running ??= _recover().whenComplete(() => _running = null);
+    final running = _running;
+    if (running != null) return running;
+    final generation = _generation;
+    return _running = _recover(generation).whenComplete(() {
+      if (generation == _generation) _running = null;
+    });
   }
 
   /// Zruší čekající opakování (aplikace jde na pozadí).
   void stop() => _retry?.cancel();
 
-  Future<void> _recover() async {
+  /// Zahodí i probíhající pokus (odhlášení) – jeho výsledek se ignoruje.
+  void cancel() {
+    stop();
+    _generation++;
+    _running = null;
+  }
+
+  Future<void> _recover(int generation) async {
     SilentLogin r;
     try {
       r = await silent();
@@ -50,6 +63,7 @@ class SessionRecovery {
       r = SilentLogin.needsUser;
     }
     devLog('relogin: tiché → ${r.name}');
+    if (generation != _generation) return;
     switch (r) {
       case SilentLogin.ok:
         onRecovered();

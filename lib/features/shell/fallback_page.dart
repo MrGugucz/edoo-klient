@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:collection';
 import 'dart:io';
 
@@ -6,13 +7,16 @@ import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/native_files.dart';
 import '../../core/providers.dart';
+import '../../core/session/edoo_client.dart';
 import '../../core/settings.dart';
 import '../../core/webview_guard.dart';
 import '../../ui/status_message.dart';
 import '../../dev/dev_dump.dart';
 import '../login/login_webview.dart';
 import 'native_routes.dart';
+import 'page_url.dart';
 import 'tab_reselect.dart';
 
 /// Skryje levé menu, horní a spodní lištu webu – navigaci dělá aplikace.
@@ -81,7 +85,7 @@ if(document.body)window.__edooKeep();else document.addEventListener('DOMContentL
 String _jsString(String s) =>
     "'${s.replaceAll('\\', '\\\\').replaceAll("'", "\\'").replaceAll('\n', ' ')}'";
 
-enum _Cover { none, restoring, login, failed }
+enum _Cover { none, restoring, login, failed, actionFailed }
 
 /// Pojistka: původní stránka Edookitu bez jeho navigace, pro sekce,
 /// které zatím nemají nativní obrazovku.
@@ -110,6 +114,8 @@ class _FallbackPageState extends ConsumerState<FallbackPage> {
   _Cover _cover = _Cover.none;
   bool _loadFailed = false;
   bool _autoRetried = false;
+  bool _forgetHistory = false;
+  Timer? _restoreLimit;
 
   /// Kam se vrátit po obnovení přihlášení nebo připojení.
   WebUri? _returnTo;
@@ -146,7 +152,9 @@ class _FallbackPageState extends ConsumerState<FallbackPage> {
   Future<void> _restore() async {
     final c = _c;
     if (c == null || !mounted) return;
-    setState(() => _cover = _Cover.restoring);
+    // Přihlašovací stránka nesmí zůstat v historii pro tlačítko Zpět.
+    if (_cover == _Cover.login) _forgetHistory = true;
+    _showRestoring();
     if (Platform.isWindows) {
       try {
         await pushVaultToController(
@@ -161,16 +169,96 @@ class _FallbackPageState extends ConsumerState<FallbackPage> {
     await c.loadUrl(urlRequest: URLRequest(url: _returnTo ?? _start));
   }
 
+  /// Zakrytí s pojistkou: kdyby stránka nikdy nedoběhla, nabídne se ručně.
+  void _showRestoring() {
+    setState(() => _cover = _Cover.restoring);
+    _restoreLimit?.cancel();
+    _restoreLimit = Timer(const Duration(seconds: 25), () {
+      if (mounted && _cover == _Cover.restoring) {
+        setState(() => _cover = _Cover.failed);
+      }
+    });
+  }
+
+  /// Po nepovedené akci zpět na stránku, kde byla spuštěná (prohlížeč si
+  /// často pamatuje i vyplněný formulář). Akce sama se neopakuje.
+  Future<void> _backFromAction() async {
+    final c = _c;
+    if (c != null && await c.canGoBack()) {
+      if (!mounted) return;
+      _showRestoring();
+      await c.goBack();
+    } else {
+      await _restore();
+    }
+  }
+
+  /// Obnovení tlačítkem; adresa, která něco provádí, se nenačítá znovu.
+  Future<void> _refresh() async {
+    final url = await _c?.getUrl();
+    final host = ref.read(settingsProvider).schoolHost;
+    if (isRepeatable(url, host: host)) {
+      await _c?.reload();
+    } else {
+      await _restore();
+    }
+  }
+
+  /// Android: příloha se stáhne s přihlášením a otevře v jiné aplikaci.
+  Future<void> _openAttachment(DownloadStartRequest r) async {
+    final bar = ScaffoldMessenger.of(context);
+    void say(String s) => bar
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(s)));
+    say('Stahuji soubor…');
+    try {
+      await cleanAttachments();
+      final last = r.url.pathSegments.where((s) => s.isNotEmpty).lastOrNull;
+      final f = File(
+        '${(await attachmentsDir()).path}/'
+        '${safeFileName(r.suggestedFilename ?? last)}',
+      );
+      await ref.read(edooClientProvider).download(r.url, f);
+      if (await openFile(f, r.mimeType)) {
+        bar.hideCurrentSnackBar();
+      } else {
+        say('V telefonu není aplikace, která tento soubor otevře');
+      }
+    } on SessionExpiredException {
+      ref.read(sessionExpiredProvider.notifier).set(true);
+      say('Přihlášení vypršelo, zkus to za chvíli znovu');
+    } catch (e) {
+      devLog('fallback: příloha $e');
+      say('Soubor se nepodařilo stáhnout');
+    }
+  }
+
   void _onLoadError(WebResourceRequest req, WebResourceError err) {
     if (!isPageLoadError(req, err) || !mounted) return;
     devLog('fallback: chyba ${err.type} ${err.description}');
+    final scheme = req.url.scheme;
+    if (scheme != 'https' && scheme != 'http') return;
     _loadFailed = true;
-    _returnTo = req.url;
+    final host = ref.read(settingsProvider).schoolHost;
+    if (isRepeatable(req.url, method: req.method, host: host)) {
+      _returnTo = req.url;
+    } else if (req.url.host == host) {
+      // Formulář nebo odkaz, který něco provádí: nevíme, jestli to server
+      // stihl. Nikdy neopakovat sami.
+      _restoreLimit?.cancel();
+      setState(() => _cover = _Cover.actionFailed);
+      return;
+    }
     // První chyba po probuzení bývá jen mrtvé spojení → jednou zkusit samo.
     final retry = !_autoRetried;
     _autoRetried = true;
-    setState(() => _cover = retry ? _Cover.restoring : _Cover.failed);
-    if (retry) Future.delayed(const Duration(milliseconds: 1500), _restore);
+    if (retry) {
+      _showRestoring();
+      Future.delayed(const Duration(milliseconds: 1500), _restore);
+    } else {
+      _restoreLimit?.cancel();
+      setState(() => _cover = _Cover.failed);
+    }
   }
 
   @override
@@ -187,6 +275,7 @@ class _FallbackPageState extends ConsumerState<FallbackPage> {
   @override
   void dispose() {
     _reselect?.removeListener(_onReselect);
+    _restoreLimit?.cancel();
     super.dispose();
   }
 
@@ -239,6 +328,8 @@ class _FallbackPageState extends ConsumerState<FallbackPage> {
             initialSettings: InAppWebViewSettings(
               useShouldOverrideUrlLoading: true,
               transparentBackground: true,
+              // Bez toho Android WebView klepnutí na přílohu tiše zahodí.
+              useOnDownloadStart: Platform.isAndroid,
             ),
             initialUserScripts: UnmodifiableListView([
               UserScript(
@@ -264,6 +355,7 @@ class _FallbackPageState extends ConsumerState<FallbackPage> {
                 ),
               );
             },
+            onDownloadStartRequest: (_, r) => _openAttachment(r),
             onLoadStart: (_, _) => _loadFailed = false,
             onReceivedError: (_, req, err) => _onLoadError(req, err),
             onPermissionRequest: denyPermissions,
@@ -280,14 +372,27 @@ class _FallbackPageState extends ConsumerState<FallbackPage> {
                 return;
               }
               if (looksLoggedInUrl(url, host)) {
-                _returnTo = url;
+                if (isRepeatable(url, host: host)) _returnTo = url;
                 _autoRetried = false;
+                _restoreLimit?.cancel();
                 setState(() => _cover = _Cover.none);
+                if (_forgetHistory) {
+                  _forgetHistory = false;
+                  try {
+                    await c.clearHistory();
+                    if (mounted) setState(() => _canGoBack = false);
+                  } catch (e) {
+                    devLog('fallback: historie $e'); // Windows to neumí
+                  }
+                }
+                if (!mounted) return;
                 try {
                   await syncCookiesFromController(
                     c,
                     host,
                     ref.read(cookieVaultProvider),
+                    stillLoggedIn: () =>
+                        mounted && ref.read(authProvider) == AuthState.loggedIn,
                   );
                 } catch (e) {
                   devLog('fallback: sync cookies $e');
@@ -304,6 +409,11 @@ class _FallbackPageState extends ConsumerState<FallbackPage> {
             },
             shouldOverrideUrlLoading: (_, action) async {
               final url = action.request.url;
+              if (url != null &&
+                  (url.scheme == 'mailto' || url.scheme == 'tel')) {
+                if (Platform.isAndroid) unawaited(openLink(url));
+                return NavigationActionPolicy.CANCEL;
+              }
               if (url != null &&
                   url.host == host &&
                   action.isForMainFrame &&
@@ -331,6 +441,14 @@ class _FallbackPageState extends ConsumerState<FallbackPage> {
                   icon: Icons.cloud_off,
                   text: 'Nelze se připojit',
                   onRetry: _restore,
+                ),
+                _Cover.actionFailed => StatusMessage(
+                  icon: Icons.warning_amber_rounded,
+                  text:
+                      'Spojení vypadlo během odesílání. Zkontroluj, jestli se '
+                      'to provedlo, než to zkusíš znovu.',
+                  retryLabel: 'Zpět na stránku',
+                  onRetry: _backFromAction,
                 ),
                 _Cover.login => const StatusMessage(
                   icon: Icons.lock_clock_outlined,
@@ -361,7 +479,7 @@ class _FallbackPageState extends ConsumerState<FallbackPage> {
                 actions: [
                   IconButton(
                     tooltip: 'Obnovit',
-                    onPressed: () => _c?.reload(),
+                    onPressed: _refresh,
                     icon: const Icon(Icons.refresh),
                   ),
                 ],

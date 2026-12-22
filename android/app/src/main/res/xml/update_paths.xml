@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Sdílí se jen složka se staženou aktualizací, ne celá cache. -->
+<!-- Sdílí se jen stažená aktualizace a otevírané přílohy, ne celá cache. -->
 <paths>
     <cache-path name="updates" path="edoo-updates/" />
+    <cache-path name="files" path="edoo-files/" />
 </paths>

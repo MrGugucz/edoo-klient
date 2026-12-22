@@ -62,7 +62,7 @@ class _AddGradeState extends State<_AddGrade> {
         : widget.usedWeights;
     final w = _effectiveWeight;
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(
           20,
           0,

@@ -54,6 +54,8 @@ class FakeServer implements EdooClient {
   }
 
   @override
+  Future<void> download(Uri url, File target) => throw UnimplementedError();
+  @override
   List<Duration> get retryDelays => const [];
   @override
   String get host => 'skola.edookit.net';
@@ -178,7 +180,7 @@ void main() {
 
   test('watchWeek dá data z cache a pak čerstvá', () async {
     final r = repo();
-    final states = await r.watchWeek(0).take(2).toList();
+    final states = await r.watchWeek(r.currentMonday).take(2).toList();
     expect(states.first.data, isNull);
     expect(states.last.data!.lessons, hasLength(32));
   });

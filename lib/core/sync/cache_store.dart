@@ -12,6 +12,7 @@ class CacheStore {
   CacheStore(this.dir);
   final Directory dir;
   static int _seq = 0;
+  bool _closed = false;
 
   File _file(String key) =>
       File('${dir.path}/${base64Url.encode(utf8.encode(key))}.json');
@@ -28,6 +29,7 @@ class CacheStore {
   }
 
   Future<void> write(String key, Object? json) async {
+    if (_closed) return;
     await dir.create(recursive: true);
     final f = _file(key);
     // Unikátní dočasný soubor: dva souběžné zápisy téhož klíče se nepoperou.
@@ -38,13 +40,28 @@ class CacheStore {
     await tmp.writeAsString(
       jsonEncode({'fetchedAt': DateTime.now().toIso8601String(), 'json': json}),
     );
+    if (_closed) {
+      await tmp.delete();
+      return;
+    }
     await tmp.rename(f.path);
+  }
+
+  /// Smaže všechna data a další zápisy už ignoruje (odhlášení).
+  Future<void> close() async {
+    _closed = true;
+    await clear();
   }
 
   Future<void> clear() async {
     if (!await dir.exists()) return;
-    await for (final e in dir.list()) {
-      await e.delete(recursive: true);
+    for (final e in await dir.list().toList()) {
+      try {
+        await e.delete(recursive: true);
+      } on FileSystemException {
+        // Dočasný soubor mezitím zmizel nebo se právě přejmenoval.
+        if (await e.exists()) await e.delete(recursive: true);
+      }
     }
   }
 }

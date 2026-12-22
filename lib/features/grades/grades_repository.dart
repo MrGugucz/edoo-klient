@@ -75,6 +75,11 @@ class CustomGradesNotifier extends AsyncNotifier<List<CustomGrade>> {
     state = AsyncData(await _store.all());
   }
 
+  Future<void> clear() async {
+    await _store.clear();
+    state = const AsyncData([]);
+  }
+
   Future<void> remove(String id) async {
     await _store.remove(id);
     state = AsyncData(await _store.all());

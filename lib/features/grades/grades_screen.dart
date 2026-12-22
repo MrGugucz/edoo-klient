@@ -2,8 +2,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/providers.dart';
 import '../../core/sync/cached_resource.dart';
 import '../../core/theme.dart';
+import '../../ui/fade_in.dart';
 import '../../ui/skeleton.dart';
 import '../../ui/status_message.dart';
 import '../../ui/sync_bar.dart';
@@ -62,6 +64,8 @@ class _GradesScreenState extends ConsumerState<GradesScreen> {
     final custom = ref.watch(customGradesProvider).value ?? const [];
     final data = st?.data;
     final resource = ref.read(gradesResourceProvider);
+    // Návrat do aplikace / na záložku → obnovit, pokud data zestárla.
+    ref.listen(pageRefreshProvider, (_, _) => resource.refresh());
 
     Widget body;
     if (data == null) {
@@ -138,12 +142,9 @@ class _GradesScreenState extends ConsumerState<GradesScreen> {
           Expanded(
             child: RefreshIndicator(
               onRefresh: () => resource.refresh(force: true),
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 200),
-                child: KeyedSubtree(
-                  key: ValueKey('${data == null}-${_view.name}'),
-                  child: body,
-                ),
+              child: FadeIn(
+                key: ValueKey('${data == null}-${_view.name}'),
+                child: body,
               ),
             ),
           ),

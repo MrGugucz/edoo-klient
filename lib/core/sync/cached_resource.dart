@@ -85,9 +85,13 @@ class CachedResource<T> {
 
   Future<void> _ensureLoaded() => _loading ??= () async {
     final e = await cache.read(key);
-    _state = e == null
-        ? const ResourceState()
-        : ResourceState<T>(data: fromJson(e.json), fetchedAt: e.fetchedAt);
+    _state = const ResourceState();
+    if (e == null) return;
+    try {
+      _state = ResourceState<T>(data: fromJson(e.json), fetchedAt: e.fetchedAt);
+    } catch (_) {
+      // Data uložila jiná verze aplikace → stáhnou se znovu.
+    }
   }();
 
   void _emit(ResourceState<T> s) {

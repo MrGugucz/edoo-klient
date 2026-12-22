@@ -79,8 +79,8 @@ class TimetableRepository {
     );
   }
 
-  Stream<ResourceState<TimetableWeek>> watchWeek(int offset) =>
-      _resource(mondayFor(offset)).watch();
+  Stream<ResourceState<TimetableWeek>> watchWeek(DateTime monday) =>
+      _resource(monday).watch();
 
   Future<void> fetchWeek(
     int offset, {

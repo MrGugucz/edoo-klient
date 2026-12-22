@@ -11,11 +11,13 @@ class StatusMessage extends StatelessWidget {
     required this.icon,
     required this.text,
     this.onRetry,
+    this.retryLabel = 'Zkusit znovu',
   });
 
   final IconData icon;
   final String text;
   final VoidCallback? onRetry;
+  final String retryLabel;
 
   @override
   Widget build(BuildContext context) => ListView(
@@ -24,9 +26,11 @@ class StatusMessage extends StatelessWidget {
       const SizedBox(height: 80),
       Icon(icon, size: 40, color: context.edoo.muted),
       const SizedBox(height: 12),
-      Center(
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
         child: Text(
           text,
+          textAlign: TextAlign.center,
           style: TextStyle(fontSize: 16, color: context.edoo.muted),
         ),
       ),
@@ -36,7 +40,7 @@ class StatusMessage extends StatelessWidget {
             padding: const EdgeInsets.only(top: 12),
             child: FilledButton.tonal(
               onPressed: onRetry,
-              child: const Text('Zkusit znovu'),
+              child: Text(retryLabel),
             ),
           ),
         ),

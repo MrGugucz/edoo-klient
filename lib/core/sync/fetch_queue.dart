@@ -5,10 +5,14 @@ import '../session/edoo_client.dart';
 
 enum Priority { user, background }
 
+/// Úloha zahozená přes [FetchQueue.clear].
+class QueueClearedException implements Exception {}
+
 class _Job {
-  _Job(this.run, this.stateful);
+  _Job(this.run, this.stateful, this.drop);
   final Future<void> Function() run;
   final bool stateful;
+  final void Function() drop;
 
   /// Kolikrát úlohu odmítl server kvůli přihlášení.
   int rejected = 0;
@@ -36,6 +40,20 @@ class FetchQueue {
 
   void pause() => _paused = true;
 
+  int _epoch = 0;
+
+  /// Zahodí čekající úlohy; běžící doběhnou, ale už se neopakují
+  /// a nevyvolají přihlášení (odhlášení, smazání dat).
+  void clear() {
+    _epoch++;
+    final dropped = [..._user, ..._background];
+    _user.clear();
+    _background.clear();
+    for (final j in dropped) {
+      j.drop();
+    }
+  }
+
   void resume() {
     _paused = false;
     _pump();
@@ -48,25 +66,34 @@ class FetchQueue {
   }) {
     final c = Completer<T>();
     final q = priority == Priority.user ? _user : _background;
+    final epoch = _epoch;
     late final _Job j;
-    j = _Job(() async {
-      try {
-        c.complete(await job());
-      } on SessionExpiredException catch (e, st) {
-        if (!_paused) {
-          _paused = true;
-          onSessionExpired?.call();
-        }
-        // Ani čerstvé přihlášení nepomohlo → neopakovat donekonečna.
-        if (++j.rejected >= 3) {
+    j = _Job(
+      () async {
+        try {
+          c.complete(await job());
+        } on SessionExpiredException catch (e, st) {
+          if (epoch != _epoch) {
+            c.completeError(e, st);
+            return;
+          }
+          if (!_paused) {
+            _paused = true;
+            onSessionExpired?.call();
+          }
+          // Ani čerstvé přihlášení nepomohlo → neopakovat donekonečna.
+          if (++j.rejected >= 3) {
+            c.completeError(e, st);
+          } else {
+            q.addFirst(j);
+          }
+        } catch (e, st) {
           c.completeError(e, st);
-        } else {
-          q.addFirst(j);
         }
-      } catch (e, st) {
-        c.completeError(e, st);
-      }
-    }, stateful);
+      },
+      stateful,
+      () => c.completeError(QueueClearedException()),
+    );
     q.add(j);
     _pump();
     return c.future;

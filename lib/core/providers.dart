@@ -20,13 +20,39 @@ final cacheStoreProvider = Provider<CacheStore>(
   (ref) => CacheStore(ref.watch(cacheDirProvider)),
 );
 
+/// Aktuální čas; v testech nahrazený.
+final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
+/// Dnešní datum. Aplikace může zůstat otevřená přes noc i přes víkend,
+/// proto se obnovuje při návratu a každou minutu (viz EdooApp).
+class TodayNotifier extends Notifier<DateTime> {
+  DateTime _date() {
+    final n = ref.read(clockProvider)();
+    return DateTime(n.year, n.month, n.day);
+  }
+
+  @override
+  DateTime build() => _date();
+
+  void refresh() {
+    final d = _date();
+    if (d != state) state = d;
+  }
+}
+
+final todayProvider = NotifierProvider<TodayNotifier, DateTime>(
+  TodayNotifier.new,
+);
+
 /// Stažená data (disk i paměť).
 class LocalData {
   LocalData(this._ref);
   final Ref _ref;
 
   Future<void> clear() async {
-    await _ref.read(cacheStoreProvider).clear();
+    _ref.read(fetchQueueProvider).clear();
+    // Zavřená cache ignoruje zápisy požadavků, které ještě dobíhají.
+    await _ref.read(cacheStoreProvider).close();
     // Všechny zdroje dat závisí na CacheStore → vytvoří se znovu, prázdné.
     _ref.invalidate(cacheStoreProvider);
   }
@@ -69,7 +95,7 @@ final pageRefreshProvider = NotifierProvider<PageRefreshNotifier, int>(
   PageRefreshNotifier.new,
 );
 
-enum AuthState { unknown, loggedOut, loggedIn }
+enum AuthState { unknown, loggedOut, loggedIn, loggingOut }
 
 class AuthNotifier extends Notifier<AuthState> {
   @override

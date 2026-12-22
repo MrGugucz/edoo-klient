@@ -34,6 +34,8 @@ class CustomGradesStore {
   Future<void> _save(List<CustomGrade> l) =>
       _prefs.setString(_key, jsonEncode([for (final g in l) g.toJson()]));
 
+  Future<void> clear() => _prefs.remove(_key);
+
   Future<void> add(CustomGrade g) async => _save([...await all(), g]);
 
   Future<void> remove(String id) async => _save([

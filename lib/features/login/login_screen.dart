@@ -8,6 +8,13 @@ import '../../core/theme.dart';
 import '../update/update_banner.dart';
 import 'login_webview.dart';
 
+/// „HTTPS://Skola.Edookit.net/timetable“ → „skola.edookit.net“
+String normalizeHost(String v) => v
+    .trim()
+    .toLowerCase()
+    .replaceFirst(RegExp(r'^https?://'), '')
+    .replaceFirst(RegExp(r'/.*$'), '');
+
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
@@ -22,13 +29,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   String? _error;
   bool _busy = false;
 
-  String _normalize(String v) => v
-      .trim()
-      .replaceFirst(RegExp(r'^https?://'), '')
-      .replaceFirst(RegExp(r'/.*$'), '');
-
   Future<void> _login() async {
-    final host = _normalize(_host.text);
+    final host = normalizeHost(_host.text);
     if (!host.contains('.')) {
       setState(() => _error = 'Zadej adresu školy, např. sos-nmor.edookit.net');
       return;
@@ -47,6 +49,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       host: host,
       vault: ref.read(cookieVaultProvider),
     );
+    // Mohl se přihlásit někdo jiný → data předchozího účtu pryč.
+    if (ok) await ref.read(localDataProvider).clear();
     if (!mounted) return;
     setState(() => _busy = false);
     if (ok) {
@@ -64,7 +68,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 420),
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
             child: Column(
               mainAxisSize: MainAxisSize.min,

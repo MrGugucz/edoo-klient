@@ -10,13 +10,15 @@ final timetableRepositoryProvider = Provider<TimetableRepository>((ref) {
     ref.watch(edooClientProvider),
     ref.watch(fetchQueueProvider),
     ref.watch(cacheStoreProvider),
+    now: ref.watch(clockProvider),
   );
   ref.onDispose(r.dispose);
   return r;
 });
 
-/// Týden podle posunu od aktuálního (0 = tento týden).
+/// Týden podle data pondělí. Ne podle posunu od dneška: ten se přes víkend
+/// změní a obrazovka by zůstala u starého týdne.
 final timetableWeekProvider =
-    StreamProvider.family<ResourceState<TimetableWeek>, int>(
-      (ref, offset) => ref.watch(timetableRepositoryProvider).watchWeek(offset),
+    StreamProvider.family<ResourceState<TimetableWeek>, DateTime>(
+      (ref, monday) => ref.watch(timetableRepositoryProvider).watchWeek(monday),
     );

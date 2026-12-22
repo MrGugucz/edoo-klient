@@ -4,8 +4,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/providers.dart';
 import '../../core/sync/cached_resource.dart';
 import '../../core/theme.dart';
+import '../../ui/fade_in.dart';
 import '../../ui/skeleton.dart';
 import '../../ui/status_message.dart';
 import '../../ui/sync_bar.dart';
@@ -20,6 +22,7 @@ const _dayNames = ['Po', 'Út', 'St', 'Čt', 'Pá', 'So', 'Ne'];
 
 String _dm(DateTime d) => '${d.day}. ${d.month}.';
 DateTime _plus(DateTime d, int days) => DateTime(d.year, d.month, d.day + days);
+int _dayIndex(DateTime d) => (d.weekday - 1).clamp(0, 4);
 bool _sameDay(DateTime a, DateTime b) =>
     a.year == b.year && a.month == b.month && a.day == b.day;
 
@@ -38,7 +41,7 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
   final _pages = PageController(initialPage: _origin);
   int _page = _origin;
   _Mode? _mode; // null = podle šířky
-  int _day = (DateTime.now().weekday - 1).clamp(0, 4);
+  late int _day = _dayIndex(ref.read(todayProvider));
   ValueListenable<int>? _reselect;
 
   int get _offset => _page - _origin;
@@ -61,7 +64,7 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
   }
 
   void _goToday() {
-    setState(() => _day = (DateTime.now().weekday - 1).clamp(0, 4));
+    setState(() => _day = _dayIndex(ref.read(todayProvider)));
     if (_pages.hasClients) {
       _pages.animateToPage(
         _origin,
@@ -80,6 +83,15 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
   @override
   Widget build(BuildContext context) {
     final repo = ref.watch(timetableRepositoryProvider);
+    ref.watch(todayProvider); // nový den → přepočítat týdny
+    ref.listen(todayProvider, (old, today) {
+      // Kdo se díval na „dnešek“, uvidí nový; ručně vybraný den zůstane.
+      if (old != null && _day == _dayIndex(old)) {
+        setState(() => _day = _dayIndex(today));
+      }
+    });
+    // Návrat do aplikace / na záložku → obnovit, pokud data zestárla.
+    ref.listen(pageRefreshProvider, (_, _) => repo.fetchWeek(_offset));
     final monday = repo.mondayFor(_offset);
     final friday = _plus(monday, 4);
     final title = _offset == 0
@@ -181,10 +193,9 @@ class _Header extends StatelessWidget {
             icon: const Icon(Icons.chevron_left),
           ),
           Expanded(
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 180),
+            child: FadeIn(
+              key: ValueKey(title),
               child: Column(
-                key: ValueKey(title),
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
@@ -229,8 +240,9 @@ class _WeekPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final st = ref.watch(timetableWeekProvider(offset)).value;
-    final repo = ref.read(timetableRepositoryProvider);
+    final repo = ref.watch(timetableRepositoryProvider);
+    ref.watch(todayProvider);
+    final st = ref.watch(timetableWeekProvider(repo.mondayFor(offset))).value;
     final week = st?.data;
 
     Widget content;
@@ -245,10 +257,9 @@ class _WeekPage extends ConsumerWidget {
             )
           : const _GridSkeleton();
     } else if (week.lessons.isEmpty) {
-      content = const StatusMessage(
-        icon: Icons.beach_access,
-        text: 'Žádné hodiny',
-      );
+      content = week.events.isEmpty
+          ? const StatusMessage(icon: Icons.beach_access, text: 'Žádné hodiny')
+          : _EventList(events: week.events);
     } else {
       content = mode == _Mode.week
           ? _WeekGrid(week: week)
@@ -261,15 +272,45 @@ class _WeekPage extends ConsumerWidget {
         Expanded(
           child: RefreshIndicator(
             onRefresh: () => repo.fetchWeek(offset, force: true),
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 200),
-              child: KeyedSubtree(
-                key: ValueKey('${week == null}-${mode.name}'),
-                child: content,
-              ),
+            child: FadeIn(
+              key: ValueKey('${week == null}-${mode.name}'),
+              child: content,
             ),
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// Týden bez vyučování, ale s akcemi školy.
+class _EventList extends StatelessWidget {
+  const _EventList({required this.events});
+  final List<TimetableEvent> events;
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = TextStyle(color: context.edoo.muted);
+    return ListView(
+      padding: const EdgeInsets.all(12),
+      children: [
+        for (final ev in events) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 8, 4, 4),
+            child: Text(
+              '${_dayNames[ev.day.weekday - 1]} ${_dm(ev.day)}',
+              style: muted,
+            ),
+          ),
+          EventStrip(
+            ev,
+            onTap: ev.href == null
+                ? null
+                : () => openEdooPath(context, ev.href!, ev.title),
+          ),
+        ],
+        const SizedBox(height: 24),
+        Center(child: Text('Žádné hodiny', style: muted)),
       ],
     );
   }

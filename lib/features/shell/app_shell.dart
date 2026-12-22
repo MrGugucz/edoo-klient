@@ -1,5 +1,7 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/providers.dart';
 import '../update/update_banner.dart';
 import 'fallback_page.dart';
 import 'more_screen.dart';
@@ -29,14 +31,14 @@ const _tabs = [
 
 /// Hlavní kostra: spodní lišta s 5 záložkami. Záložky se vytvoří až při
 /// první návštěvě a pak zůstávají naživu (IndexedStack) – přepnutí je okamžité.
-class AppShell extends StatefulWidget {
+class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key});
 
   @override
-  State<AppShell> createState() => _AppShellState();
+  ConsumerState<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends State<AppShell> {
+class _AppShellState extends ConsumerState<AppShell> {
   int _index = 0;
   final _visited = <int>{0};
   final _navKeys = List.generate(
@@ -88,6 +90,8 @@ class _AppShellState extends State<AppShell> {
       _index = i;
       _visited.add(i);
     });
+    // Otevřené obrazovky si obnoví data, pokud zestárla.
+    ref.read(pageRefreshProvider.notifier).bump();
   }
 
   @override

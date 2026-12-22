@@ -66,53 +66,61 @@ List<SubjectGrades> parseSubjects(String source) {
       for (final s in box.querySelectorAll('li.c1 div li small'))
         _clean(s.text),
     ];
-    final th = box.querySelector('li.c2 th');
-    final arc = box.querySelector('.arc');
-    final scaleTitle = box.querySelector('.eval_arc')?.attributes['title'];
-
-    final grades = <Grade>[];
-    final list = box.querySelector('span.summary-list');
-    if (list != null) {
-      var i = 0;
-      for (final item in list.children.where((c) => c.localName == 'span')) {
-        final t = _clean(item.attributes['title'] ?? '');
-        final raw = _gradeText(item);
-        final weight = _num(_weight.firstMatch(t)?.group(1));
-        final topic = t
-            .replaceFirst(RegExp(r',?\s*(Váha:\s*[\d.,]+|Nehodnoceno)\s*$'), '')
-            .trim();
-        grades.add(
-          Grade(
-            id: '$courseId|${i++}',
-            raw: raw,
-            value: parseGradeValue(raw),
-            weight: weight,
-            topic: topic.isEmpty ? null : topic,
-            summary: _isSummary(item),
-            excluded:
-                item.querySelector('.not-included-in-overall-eval') != null,
+    // Každé období (pololetí) = řádek s `th` a budíkem a pod ním známky.
+    final headers = box.querySelectorAll('li.c2 th');
+    for (final th in headers.isEmpty ? [null] : headers) {
+      final head = th?.parent;
+      final scope = head ?? box;
+      final arc = scope.querySelector('.arc');
+      final scaleTitle = scope.querySelector('.eval_arc')?.attributes['title'];
+      final label = th == null ? '' : _clean(th.text);
+      out.add(
+        SubjectGrades(
+          courseId: courseId,
+          code: code,
+          name: name,
+          teacher: teacher == null ? null : _clean(teacher.text),
+          periodLabel: label,
+          shownAverage: _num(arc == null ? null : _clean(arc.text)),
+          scale: scaleTitle == null
+              ? GradeScale.standard
+              : GradeScale.parse(scaleTitle),
+          attendance: attendance,
+          grades: _gradesOf(
+            (head?.nextElementSibling ?? box).querySelector(
+              'span.summary-list',
+            ),
+            '$courseId|$label',
           ),
-        );
-      }
+        ),
+      );
     }
+  }
+  return out;
+}
 
-    out.add(
-      SubjectGrades(
-        courseId: courseId,
-        code: code,
-        name: name,
-        teacher: teacher == null ? null : _clean(teacher.text),
-        periodLabel: th == null ? '' : _clean(th.text),
-        shownAverage: _num(arc == null ? null : _clean(arc.text)),
-        scale: scaleTitle == null
-            ? GradeScale.standard
-            : GradeScale.parse(scaleTitle),
-        attendance: attendance,
-        grades: grades,
+List<Grade> _gradesOf(Element? list, String idPrefix) {
+  final grades = <Grade>[];
+  if (list == null) return grades;
+  for (final item in list.children.where((c) => c.localName == 'span')) {
+    final t = _clean(item.attributes['title'] ?? '');
+    final raw = _gradeText(item);
+    final topic = t
+        .replaceFirst(RegExp(r',?\s*(Váha:\s*[\d.,]+|Nehodnoceno)\s*$'), '')
+        .trim();
+    grades.add(
+      Grade(
+        id: '$idPrefix|${grades.length}',
+        raw: raw,
+        value: parseGradeValue(raw),
+        weight: _num(_weight.firstMatch(t)?.group(1)),
+        topic: topic.isEmpty ? null : topic,
+        summary: _isSummary(item),
+        excluded: item.querySelector('.not-included-in-overall-eval') != null,
       ),
     );
   }
-  return out;
+  return grades;
 }
 
 /// Položka „Výpisu hodnocení“ s předmětem, ke kterému patří.
