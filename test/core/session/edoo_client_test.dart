@@ -157,7 +157,7 @@ void main() {
       dio: dio,
       retryDelays: const [Duration.zero, Duration.zero],
     );
-    await expectLater(c.postForm('/x', {}), throwsA(anything));
+    await expectLater(c.postMultipart('/x', {}, const []), throwsA(anything));
     expect(n, 1);
   });
 

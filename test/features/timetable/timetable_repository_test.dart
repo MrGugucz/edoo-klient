@@ -54,18 +54,7 @@ class FakeServer implements EdooClient {
   }
 
   @override
-  Future<void> download(Uri url, File target) => throw UnimplementedError();
-  @override
-  List<Duration> get retryDelays => const [];
-  @override
-  String get host => 'skola.edookit.net';
-  @override
-  CookieVault get vault => MemoryCookieVault();
-  @override
-  Future<String> postForm(String path, Map<String, String> fields) =>
-      throw UnimplementedError();
-  @override
-  Future<void> extendSession() async {}
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
 
 void main() {

@@ -68,12 +68,56 @@ class EdooClient {
     );
   }
 
-  Future<String> postForm(String path, Map<String, String> fields) async {
-    final uri = Uri.parse('https://$host').resolve(path);
-    final res = await _send(uri, 'POST', data: fields, form: true);
+  /// Provede akci na účtu (odkaz s `do=`). Odešle se právě jednou. Vrací
+  /// stránku po akci, nebo null, když se akce povedla a stránka ne.
+  Future<String?> act(String pathAndQuery) =>
+      _once(Uri.parse('https://$host').resolve(pathAndQuery), 'GET');
+
+  /// Odešle formulář, právě jednou. Vrací stejně jako [act].
+  Future<String?> postMultipart(
+    String action,
+    Map<String, List<String>> fields,
+    List<({String field, String name, File file})> files,
+  ) async {
+    final data = FormData();
+    for (final e in fields.entries) {
+      data.fields.addAll([for (final v in e.value) MapEntry(e.key, v)]);
+    }
+    for (final f in files) {
+      data.files.add(
+        MapEntry(
+          f.field,
+          await MultipartFile.fromFile(f.file.path, filename: f.name),
+        ),
+      );
+    }
+    return _once(
+      Uri.parse('https://$host').resolve(action),
+      'POST',
+      data: data,
+    );
+  }
+
+  Future<String?> _once(Uri uri, String method, {Object? data}) async {
+    final Response<dynamic> res;
+    try {
+      res = await _send(uri, method, data: data);
+    } catch (e) {
+      final status = e is DioException ? e.response?.statusCode : null;
+      if (neverSent(e) || (status != null && status < 500)) rethrow;
+      throw UncertainResultException(e);
+    }
     final location = res.headers.value('location');
-    if (location != null) {
-      return getHtml(uri.resolve(location).toString());
+    if (res.statusCode! >= 300 && location != null) {
+      final next = uri.resolve(location);
+      if (next.host != host || next.path.startsWith('/user/login')) {
+        throw SessionExpiredException();
+      }
+      try {
+        return await getHtml(next.toString());
+      } catch (_) {
+        return null; // akce už proběhla
+      }
     }
     final body = (res.data ?? '').toString();
     if (isLoginRedirect(uri, host, body)) throw SessionExpiredException();
@@ -142,7 +186,6 @@ class EdooClient {
     Uri uri,
     String method, {
     Object? data,
-    bool form = false,
   }) async {
     final cookies = (await vault.load())
         .where((c) => c.matchesHost(uri.host))
@@ -156,7 +199,6 @@ class EdooClient {
         followRedirects: false,
         validateStatus: (s) => s != null && s < 400,
         responseType: ResponseType.plain,
-        contentType: form ? Headers.formUrlEncodedContentType : null,
         headers: {
           if (cookies.isNotEmpty)
             'cookie': cookies.map((c) => '${c.name}=${c.value}').join('; '),

@@ -1,0 +1,96 @@
+<!-- Vymyšlený vzorek podle struktury /overview/updates. Žádná skutečná data. -->
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Schránka</title></head><body>
+<a href="/user/logout" class="logout">Odhlásit se</a>
+<div class="grid-container inbox" id="inbox-grid">
+  <div class="item message inboxMessage  shownType  shownPeople unread clickable inbox-help overlay-content initial">
+    <div class="column c2"><div class="object-name">Vzorová zpráva z průvodce</div></div>
+  </div>
+
+  <div class="item archive-notification message  shownType  shownPeople forEveryone forMe">
+    Položka archivována.<br>
+    <a class="ajax" href="/overview/updates?updates-objectId=101&amp;updates-objectTable=datatemplate.message&amp;do=updates-unarchive">Vrátit zpět</a>
+  </div>
+  <div class="item message inboxMessage  shownType  shownPeople unread forEveryone forMe clickable" onclick="window.location.href=&quot;/messages/detail?message=101&quot;">
+    <div class="right-icons-container">
+      <a title="Odpovědět" href="/messages/reply?kind=datatemplate.message&amp;oid=101&amp;noFollowers=1" class="reply icon-link"></a>
+      <a class="ajax archive icon-link" title="Archivovat" href="/overview/updates?updates-objectId=101&amp;updates-objectTable=datatemplate.message&amp;do=updates-archive"></a>
+      <a class="ajax star icon-link" href="/overview/updates?updates-objectId=101&amp;updates-objectTable=datatemplate.message&amp;do=updates-star"></a>
+      <a style="display: none;" class="ajax unstar icon-link" href="/overview/updates?updates-objectId=101&amp;updates-objectTable=datatemplate.message&amp;do=updates-unstar"></a>
+    </div>
+    <div class="column c1"><div class="type"><div class="icon message"></div></div></div><!--
+    --><div class="column c2">
+      <div class="object-name"><a href="/messages/detail?message=101" class="simply-highlighted">Výlet do hor</a></div>
+      <div class="object-type">Zpráva</div>
+      <div class="description">Dobrý den, posílám informace k výletu.</div>
+    </div><!--
+    --><div class="column c3">
+      <div class="creator">Mgr. Alena Vzorová</div><!-- --><div class="mobile comma">,&nbsp;</div><!--
+      --><div class="time">Po 23.&thinsp;11.&thinsp;2026, <span class="date_time">10:17</span></div>
+    </div>
+  </div>
+
+  <div class="item exam  shownType  shownPeople forEveryone forMe clickable" onclick="window.location.href=&quot;/exams/detail?assignment=202&quot;">
+    <div class="right-icons-container">
+      <a title="Odpovědět" href="/messages/reply?kind=datatemplate.assignment&amp;oid=202&amp;noFollowers=1" class="reply icon-link"></a>
+      <a class="ajax archive icon-link" href="/overview/updates?updates-objectId=202&amp;updates-objectTable=datatemplate.assignment&amp;do=updates-archive"></a>
+      <a style="display: none;" class="ajax star icon-link" href="/overview/updates?updates-objectId=202&amp;updates-objectTable=datatemplate.assignment&amp;do=updates-star"></a>
+      <a class="ajax unstar icon-link" href="/overview/updates?updates-objectId=202&amp;updates-objectTable=datatemplate.assignment&amp;do=updates-unstar"></a>
+    </div>
+    <div class="column c2">
+      <div class="object-name"><a href="/exams/detail?assignment=202" class="simply-highlighted">FYZ - 1.X: Kmitání</a></div>
+      <div class="object-type">Písemka</div>
+      <div class="duedate">5.&thinsp;1.&thinsp;2027, od <span class="date_time">12:15</span> do <span class="date_time">13:00</span></div>
+      <div class="description"></div>
+    </div>
+    <div class="column c3"><div class="creator">Ing. Bohuslav Smyšlený</div><div class="time">21.&thinsp;12.&thinsp;2026, <span class="date_time">9:48</span></div></div>
+  </div>
+
+  <div class="item assignment  shownType  shownPeople forEveryone forMe clickable">
+    <div class="right-icons-container">
+      <a class="ajax archive icon-link" href="/overview/updates?updates-objectId=303&amp;updates-objectTable=datatemplate.assignment&amp;do=updates-archive"></a>
+    </div>
+    <div class="column c2">
+      <div class="object-name"><a href="/assignments/detail?assignment=303">Referát</a></div>
+      <div class="object-type">Domácí úkol</div>
+      <div class="confirmation-acceptance requires-action acceptance">Potvrďte</div>
+    </div>
+    <div class="column c3"><div class="creator">Mgr. Alena Vzorová</div><div class="time"><span class="date-today" title="22.&thinsp;12.&thinsp;2026">Dnes</span>, <span class="date_time">8:05</span></div></div>
+  </div>
+
+  <div class="item evaluation evaluationBox  shownType  shownPeople forEveryone forMe clickable">
+    <div class="right-icons-container">
+      <a class="ajax archive icon-link" href="/overview/updates?updates-objectId=404&amp;updates-objectTable=datatemplate.evaluation&amp;do=updates-archive"></a>
+    </div>
+    <div class="column c2">
+      <div class="object-name"><a href="/evaluation/detail?evaluationId=404">DEJ - 1.X: Ústní zkoušení</a></div>
+      <div class="object-type">Hodnocení</div>
+      <div><span class="evaluation"><span style="color:#572c18;font-size:80%" title="Váha: 0.4">2+</span></span></div>
+    </div>
+    <div class="column c3"><div class="creator">Mgr. Cyril Neskutečný</div><div class="time">18.&thinsp;12.&thinsp;2026, <span class="date_time">9:05</span></div></div>
+  </div>
+
+  <div class="item event  shownType  shownPeople forEveryone forMe clickable">
+    <div class="right-icons-container">
+      <a class="ajax archive icon-link" href="/overview/updates?updates-objectId=505&amp;updates-objectTable=datatemplate.event&amp;do=updates-archive"></a>
+    </div>
+    <div class="column c2">
+      <div class="object-name"><a href="/timetable/detail?event=505">Sportovní den</a></div>
+      <div class="object-type">Událost</div>
+      <div class="duedate">10.&thinsp;6.&thinsp;2027</div>
+    </div>
+    <div class="column c3"><div class="creator">Vedení školy</div><div class="time">1.&thinsp;12.&thinsp;2026, <span class="date_time">7:00</span></div></div>
+  </div>
+
+  <div class="item consent  shownType  shownPeople forEveryone forMe clickable">
+    <div class="right-icons-container">
+      <a class="ajax archive icon-link" href="/overview/updates?updates-objectId=606&amp;updates-objectTable=datatemplate.consent&amp;do=updates-archive"></a>
+    </div>
+    <div class="column c2">
+      <div class="object-name"><a href="/consents/detail?consent=606">Souhlas s focením</a></div>
+      <div class="object-type">Souhlas</div>
+    </div>
+    <div class="column c3"><div class="creator">Vedení školy</div><div class="time">1.&thinsp;9.&thinsp;2026</div></div>
+  </div>
+</div>
+</body></html>
