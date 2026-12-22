@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:edoo_klient/core/session/cookie_vault.dart';
 import 'package:edoo_klient/core/session/edoo_client.dart';
 import 'package:edoo_klient/core/sync/cache_store.dart';
 import 'package:edoo_klient/core/sync/fetch_queue.dart';
@@ -9,7 +8,6 @@ import 'package:edoo_klient/features/timetable/timetable_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fixtures.dart';
-import '../../support/memory_vault.dart';
 
 const reset = '/timetable/?do=familyTimetable-resetFilter';
 String change(int d) =>

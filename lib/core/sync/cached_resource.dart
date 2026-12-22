@@ -107,6 +107,18 @@ class CachedResource<T> {
     _emit(ResourceState<T>(data: v, fetchedAt: DateTime.now()));
   }
 
+  /// Místní úprava zobrazených dat (např. archivace): projeví se hned,
+  /// stáří dat zůstává. Bez dat nic nedělá.
+  void update(T Function(T data) change) {
+    final d = state.data;
+    if (d == null) return;
+    final next = change(d);
+    _emit(state.copyWith(data: next));
+    cache
+        .write(key, toJson(next), fetchedAt: state.fetchedAt)
+        .catchError((Object _) {}); // příště se stáhne znovu
+  }
+
   Future<void> refresh({
     bool force = false,
     Priority priority = Priority.user,

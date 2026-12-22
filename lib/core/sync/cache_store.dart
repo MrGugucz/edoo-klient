@@ -28,7 +28,20 @@ class CacheStore {
     }
   }
 
-  Future<void> write(String key, Object? json) async {
+  /// Zápisy jdou po jednom: dva souběžné přesuny na stejný soubor Windows
+  /// odmítne.
+  Future<void> _last = Future.value();
+
+  /// Dokončí rozpracované zápisy.
+  Future<void> flush() => _last;
+
+  Future<void> write(String key, Object? json, {DateTime? fetchedAt}) {
+    final w = _last.then((_) => _write(key, json, fetchedAt));
+    _last = w.then((_) {}, onError: (_) {});
+    return w;
+  }
+
+  Future<void> _write(String key, Object? json, DateTime? fetchedAt) async {
     if (_closed) return;
     await dir.create(recursive: true);
     final f = _file(key);
@@ -38,7 +51,10 @@ class CacheStore {
       '-${_seq++}.tmp',
     );
     await tmp.writeAsString(
-      jsonEncode({'fetchedAt': DateTime.now().toIso8601String(), 'json': json}),
+      jsonEncode({
+        'fetchedAt': (fetchedAt ?? DateTime.now()).toIso8601String(),
+        'json': json,
+      }),
     );
     if (_closed) {
       await tmp.delete();
@@ -50,6 +66,7 @@ class CacheStore {
   /// Smaže všechna data a další zápisy už ignoruje (odhlášení).
   Future<void> close() async {
     _closed = true;
+    await flush().timeout(const Duration(seconds: 5), onTimeout: () {});
     await clear();
   }
 

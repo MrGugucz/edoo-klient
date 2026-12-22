@@ -1,3 +1,7 @@
+/// Edookit (Nette) provádí akce i přes obyčejný odkaz s parametrem `do=`.
+bool hasAction(Uri u) =>
+    u.queryParameters.keys.any((k) => k == 'do' || k.endsWith('-do'));
+
 /// Smí se stránka načíst znovu bez uživatele? Jen obyčejné zobrazení na
 /// serveru školy. Edookit (Nette) provádí akce i přes odkaz s parametrem
 /// `do=` (archivace, označení…), a formuláře přes POST – ty se nikdy
@@ -7,7 +11,7 @@ bool isRepeatable(Uri? u, {String? method, required String host}) =>
     u.isScheme('https') &&
     u.host == host &&
     (method == null || method.toUpperCase() == 'GET') &&
-    !u.queryParameters.keys.any((k) => k == 'do' || k.endsWith('-do')) &&
+    !hasAction(u) &&
     !u.path.startsWith('/user/logout');
 
 /// Název souboru ze serveru bez cest a zakázaných znaků.

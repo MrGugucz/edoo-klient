@@ -2,8 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../detail/detail_screen.dart';
 import '../grades/grades_screen.dart';
+import '../inbox/inbox_repository.dart';
+import '../inbox/inbox_screen.dart';
 import '../timetable/timetable_screen.dart';
 import 'fallback_page.dart';
+import 'page_url.dart';
 
 /// Cesty Edookitu, které mají vlastní (nativní) obrazovku. Klíč = cesta
 /// bez dotazu.
@@ -16,6 +19,9 @@ final nativeRoutes = <String, NativeBuilder>{
   '/timetable/': (_, _) => const TimetableScreen(),
   '/evaluation/': (_, _) => const GradesScreen(),
   '/evaluation/listing': (_, _) => const GradesScreen(initialListing: true),
+  '/overview/updates': (_, _) => const InboxScreen(),
+  '/overview/sent': (_, _) => const InboxScreen(box: InboxBox.sent),
+  '/overview/archive': (_, _) => const InboxScreen(box: InboxBox.archive),
   '/messages/detail': _detail,
   '/timetable/detail': _detail,
   '/exams/detail': _detail,
@@ -29,7 +35,10 @@ String _norm(String path) {
   return p;
 }
 
+/// Odkaz, který něco provádí (`do=`), nativní obrazovku nemá: ta stránku
+/// při výpadku načítá znovu a akce by se mohla zopakovat.
 NativeBuilder? nativeRouteFor(String path) {
+  if (hasAction(Uri.parse(path))) return null;
   final p = _norm(path);
   return nativeRoutes[p] ??
       nativeRoutes[p.endsWith('/') ? p.substring(0, p.length - 1) : '$p/'];
